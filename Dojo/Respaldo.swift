@@ -15,6 +15,11 @@ struct RespaldoDojo: Codable {
     var vicios: [VicioR]
     var eventos: [EventoR]
     var lugares: [LugarR]
+    // Agregados después: opcionales para poder leer respaldos antiguos.
+    var rutinas: [RutinaR]?
+    var productos: [ProductoR]?
+    var compras: [CompraR]?
+    var movimientos: [MovimientoR]?
 
     struct TareaR: Codable {
         var title: String, areaRaw: String, dificultadRaw: Int, dueDate: Date?, remind: Bool
@@ -29,6 +34,24 @@ struct RespaldoDojo: Codable {
     }
     struct VicioR: Codable {
         var name: String, since: Date, relapses: Int, lastAwarded: Date, createdAt: Date, archivado: Bool
+        var porQue: String?, fotoMotivo: Data?, disparadores: String?, planB: String?, ahorroDiario: Int?
+        var recordatorioActivo: Bool?, horaRecordatorio: Int?, minutoRecordatorio: Int?, ganasResistidas: Int?
+    }
+    struct RutinaR: Codable {
+        var clave: String, nombre: String, areaRaw: String, dificultadRaw: Int, diasRaw: String, hora: Int, minuto: Int
+        var avisoRaw: String, activa: Bool, createdAt: Date
+    }
+    struct ProductoR: Codable {
+        var nombre: String, codigo: String, categoria: String, cantidad: Double, minimo: Double, cantidadMensual: Double
+        var unidad: String, precio: Int, foto: Data?, createdAt: Date
+    }
+    struct CompraR: Codable {
+        var nombre: String, cantidad: Double, unidad: String, categoria: String, precio: Int, comprado: Bool
+        var codigoProducto: String, createdAt: Date, compradoEn: Date?
+    }
+    struct MovimientoR: Codable {
+        var tipoRaw: String, monto: Int, categoria: String, descripcion: String, fecha: Date, medio: String
+        var boleta: Data?, anulado: Bool, motivoAnulacion: String, createdAt: Date
     }
     struct EventoR: Codable {
         var date: Date, amount: Int, areaRaw: String, reason: String, evidenciaRaw: Int, esCorreccion: Bool, creadoEn: Date
@@ -69,7 +92,10 @@ enum Respaldo {
             },
             vicios: todos(Vice.self).map {
                 .init(name: $0.name, since: $0.since, relapses: $0.relapses, lastAwarded: $0.lastAwarded,
-                      createdAt: $0.createdAt, archivado: $0.archivado)
+                      createdAt: $0.createdAt, archivado: $0.archivado, porQue: $0.porQue, fotoMotivo: $0.fotoMotivo,
+                      disparadores: $0.disparadores, planB: $0.planB, ahorroDiario: $0.ahorroDiario,
+                      recordatorioActivo: $0.recordatorioActivo, horaRecordatorio: $0.horaRecordatorio,
+                      minutoRecordatorio: $0.minutoRecordatorio, ganasResistidas: $0.ganasResistidas)
             },
             eventos: todos(XPEvent.self).map {
                 .init(date: $0.date, amount: $0.amount, areaRaw: $0.areaRaw, reason: $0.reason,
@@ -77,6 +103,22 @@ enum Respaldo {
             },
             lugares: todos(Lugar.self).map {
                 .init(nombre: $0.nombre, latitud: $0.latitud, longitud: $0.longitud, radio: $0.radio, createdAt: $0.createdAt)
+            },
+            rutinas: todos(Rutina.self).map {
+                .init(clave: $0.clave, nombre: $0.nombre, areaRaw: $0.areaRaw, dificultadRaw: $0.dificultadRaw, diasRaw: $0.diasRaw,
+                      hora: $0.hora, minuto: $0.minuto, avisoRaw: $0.avisoRaw, activa: $0.activa, createdAt: $0.createdAt)
+            },
+            productos: todos(Producto.self).map {
+                .init(nombre: $0.nombre, codigo: $0.codigo, categoria: $0.categoria, cantidad: $0.cantidad, minimo: $0.minimo,
+                      cantidadMensual: $0.cantidadMensual, unidad: $0.unidad, precio: $0.precio, foto: $0.foto, createdAt: $0.createdAt)
+            },
+            compras: todos(ItemCompra.self).map {
+                .init(nombre: $0.nombre, cantidad: $0.cantidad, unidad: $0.unidad, categoria: $0.categoria, precio: $0.precio,
+                      comprado: $0.comprado, codigoProducto: $0.codigoProducto, createdAt: $0.createdAt, compradoEn: $0.compradoEn)
+            },
+            movimientos: todos(Movimiento.self).map {
+                .init(tipoRaw: $0.tipoRaw, monto: $0.monto, categoria: $0.categoria, descripcion: $0.descripcion, fecha: $0.fecha,
+                      medio: $0.medio, boleta: $0.boleta, anulado: $0.anulado, motivoAnulacion: $0.motivoAnulacion, createdAt: $0.createdAt)
             }
         )
         let encoder = JSONEncoder()
@@ -97,6 +139,10 @@ enum Respaldo {
         try context.delete(model: Vice.self)
         try context.delete(model: XPEvent.self)
         try context.delete(model: Lugar.self)
+        try context.delete(model: Rutina.self)
+        try context.delete(model: Producto.self)
+        try context.delete(model: ItemCompra.self)
+        try context.delete(model: Movimiento.self)
 
         for t in r.tareas {
             let x = TaskItem(title: t.title)
@@ -139,6 +185,15 @@ enum Respaldo {
             x.lastAwarded = v.lastAwarded
             x.createdAt = v.createdAt
             x.archivado = v.archivado
+            x.porQue = v.porQue ?? ""
+            x.fotoMotivo = v.fotoMotivo
+            x.disparadores = v.disparadores ?? ""
+            x.planB = v.planB ?? ""
+            x.ahorroDiario = v.ahorroDiario ?? 0
+            x.recordatorioActivo = v.recordatorioActivo ?? true
+            x.horaRecordatorio = v.horaRecordatorio ?? 8
+            x.minutoRecordatorio = v.minutoRecordatorio ?? 0
+            x.ganasResistidas = v.ganasResistidas ?? 0
             context.insert(x)
         }
         for e in r.eventos {
@@ -152,6 +207,41 @@ enum Respaldo {
         for l in r.lugares {
             let x = Lugar(nombre: l.nombre, latitud: l.latitud, longitud: l.longitud, radio: l.radio)
             x.createdAt = l.createdAt
+            context.insert(x)
+        }
+        for t in r.rutinas ?? [] {
+            let x = Rutina(nombre: t.nombre, area: Area(rawValue: t.areaRaw) ?? .disciplina,
+                           dificultad: Dificultad(rawValue: t.dificultadRaw) ?? .media, dias: [],
+                           hora: t.hora, minuto: t.minuto, aviso: TipoAviso(rawValue: t.avisoRaw) ?? .insistente)
+            x.clave = t.clave
+            x.diasRaw = t.diasRaw
+            x.activa = t.activa
+            x.createdAt = t.createdAt
+            context.insert(x)
+        }
+        for p in r.productos ?? [] {
+            let x = Producto(nombre: p.nombre, codigo: p.codigo, categoria: p.categoria, cantidad: p.cantidad, minimo: p.minimo, unidad: p.unidad)
+            x.cantidadMensual = p.cantidadMensual
+            x.precio = p.precio
+            x.foto = p.foto
+            x.createdAt = p.createdAt
+            context.insert(x)
+        }
+        for c in r.compras ?? [] {
+            let x = ItemCompra(nombre: c.nombre, cantidad: c.cantidad, unidad: c.unidad, categoria: c.categoria,
+                               codigoProducto: c.codigoProducto, precio: c.precio)
+            x.comprado = c.comprado
+            x.createdAt = c.createdAt
+            x.compradoEn = c.compradoEn
+            context.insert(x)
+        }
+        for m in r.movimientos ?? [] {
+            let x = Movimiento(tipo: TipoMovimiento(rawValue: m.tipoRaw) ?? .gasto, monto: m.monto, categoria: m.categoria,
+                               descripcion: m.descripcion, fecha: m.fecha, medio: m.medio)
+            x.boleta = m.boleta
+            x.anulado = m.anulado
+            x.motivoAnulacion = m.motivoAnulacion
+            x.createdAt = m.createdAt
             context.insert(x)
         }
         try context.save()

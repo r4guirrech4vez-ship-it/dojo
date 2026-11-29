@@ -9,7 +9,7 @@ struct PerfilView: View {
     private var recientes: [XPEvent] { Array(eventos.prefix(25)) }
 
     var body: some View {
-        NavigationStack {
+        Group {
             ScrollView {
                 VStack(spacing: 14) {
                     NavigationLink {

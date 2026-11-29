@@ -72,7 +72,9 @@ enum Sugerencias {
     private static let claves: [(Area, [String])] = [
         (.hogar, ["lavar", "auto", "loza", "cocina", "cocinar", "aseo", "limpiar", "aspirar", "barrer", "trapear", "ropa", "planchar",
                   "basura", "patio", "pasto", "jardin", "regar", "ordenar", "reparar", "arreglar", "supermercado", "compras", "bano",
-                  "pieza", "cama", "sabanas", "refrigerador", "horno", "ventanas", "perro", "gato", "mascota", "casa", "bodega"]),
+                  "pieza", "cama", "sabanas", "refrigerador", "horno", "ventanas", "perro", "gato", "mascota", "casa", "bodega",
+                  "avispa", "nido", "plaga", "insecto", "fumigar", "raton", "cucaracha", "hormiga", "arana", "mosquito", "polilla",
+                  "matar", "techo", "canaleta", "gotera", "pintar", "muro", "reja", "puerta", "llave", "enchufe", "calefont", "estufa"]),
         (.salud, ["gimnasio", "gym", "correr", "trotar", "entrenar", "jiu", "jitsu", "bjj", "pesas", "nadar", "bicicleta", "caminar",
                   "estirar", "yoga", "abdominales", "cardio", "medico", "doctor", "dentista", "remedio", "dormir", "agua", "dieta",
                   "fruta", "verdura", "ayuno", "meditar"]),

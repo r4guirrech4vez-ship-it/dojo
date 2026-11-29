@@ -116,6 +116,14 @@ struct HoyView: View {
                     .minimumScaleFactor(0.7)
             }
             Spacer()
+            NavigationLink {
+                PerfilView()
+            } label: {
+                Image(systemName: "person.crop.circle.fill")
+                    .font(.system(size: 30))
+                    .foregroundStyle(Tema.dorado)
+            }
+            .padding(.trailing, 10)
             VStack(alignment: .trailing, spacing: 2) {
                 Text("DÍA")
                     .font(.caption2.weight(.bold))

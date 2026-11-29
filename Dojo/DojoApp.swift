@@ -36,8 +36,8 @@ struct ContentView: View {
                 .tabItem { Label("Tiempo", systemImage: "clock.fill") }
             ViciosView()
                 .tabItem { Label("Vicios", systemImage: "shield.fill") }
-            PerfilView()
-                .tabItem { Label("Perfil", systemImage: "person.crop.circle.fill") }
+            CasaView()
+                .tabItem { Label("Casa", systemImage: "house.fill") }
         }
         .onAppear {
             Candado.shared.bloquear()

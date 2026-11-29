@@ -327,7 +327,7 @@ final class Lugar {
 enum DataStore {
     static let container: ModelContainer = {
         do {
-            return try ModelContainer(for: TaskItem.self, TimeEntry.self, Vice.self, XPEvent.self, Lugar.self, Rutina.self)
+            return try ModelContainer(for: TaskItem.self, TimeEntry.self, Vice.self, XPEvent.self, Lugar.self, Rutina.self, Producto.self, ItemCompra.self, Movimiento.self)
         } catch {
             fatalError("No se pudo crear la base de datos: \(error)")
         }

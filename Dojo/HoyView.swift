@@ -101,6 +101,7 @@ struct HoyView: View {
         .onAppear(perform: revisarAscenso)
         .onChange(of: eventos.count) { _, _ in
             revisarAscenso()
+            Game.actualizarWidgets(en: context)
         }
     }
 

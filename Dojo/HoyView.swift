@@ -5,6 +5,8 @@ struct HoyView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \XPEvent.date, order: .reverse) private var eventos: [XPEvent]
     @Query(sort: \TaskItem.createdAt, order: .reverse) private var tareas: [TaskItem]
+    @Query private var registros: [TimeEntry]
+    @Query private var vicios: [Vice]
 
     @AppStorage("inicio") private var inicio: Double = 0
     @AppStorage("rango") private var rangoGuardado: Int = 0
@@ -20,7 +22,9 @@ struct HoyView: View {
     private var rango: Rango { Rango(indice: rangoGuardado) }
 
     private var pendientes: [TaskItem] {
-        Array(tareas.filter { !$0.isDone && !$0.anulada }.prefix(5))
+        Array(tareas.filter { !$0.isDone && !$0.anulada }
+            .sorted { ($0.dueDate ?? Date.distantFuture) < ($1.dueDate ?? Date.distantFuture) }
+            .prefix(5))
     }
 
     var body: some View {
@@ -40,6 +44,9 @@ struct HoyView: View {
                         Dato(valor: "\(p.diasCumplidos30)/30", titulo: "Consistencia", icono: "calendar",
                              color: Color(red: 0.35, green: 0.78, blue: 0.62))
                     }
+
+                    TarjetaSensei(datos: DatosSensei(eventos: eventos, tareas: tareas, registros: registros,
+                                                     vicios: vicios, progreso: p))
 
                     TarjetaCinturon(rango: rango, progreso: p)
 

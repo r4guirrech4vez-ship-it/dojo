@@ -77,6 +77,15 @@ struct TareasView: View {
             .background(FondoAnimado())
             .navigationTitle("Tareas")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink {
+                        RutinasView()
+                    } label: {
+                        Label("Horarios fijos", systemImage: "repeat.circle.fill")
+                            .labelStyle(.titleAndIcon)
+                            .font(.subheadline)
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         mostrarNueva = true

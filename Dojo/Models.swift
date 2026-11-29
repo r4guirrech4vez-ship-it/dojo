@@ -178,6 +178,8 @@ final class TaskItem {
     var motivoAnulacion: String = ""
     /// Id de la alarma de AlarmKit (vacío si no tiene).
     var alarmaID: String = ""
+    /// Si nació de una rutina: "<clave rutina>-<yyyyMMdd>" (evita duplicados).
+    var rutinaClave: String = ""
 
     init(title: String,
          area: Area = .disciplina,
@@ -315,7 +317,7 @@ final class Lugar {
 enum DataStore {
     static let container: ModelContainer = {
         do {
-            return try ModelContainer(for: TaskItem.self, TimeEntry.self, Vice.self, XPEvent.self, Lugar.self)
+            return try ModelContainer(for: TaskItem.self, TimeEntry.self, Vice.self, XPEvent.self, Lugar.self, Rutina.self)
         } catch {
             fatalError("No se pudo crear la base de datos: \(error)")
         }

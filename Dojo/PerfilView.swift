@@ -54,6 +54,19 @@ struct PerfilView: View {
                     }
                     .buttonStyle(.plain)
 
+                    Tarjeta {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Label(DatosWidget.grupoFunciona ? "Widgets conectados" : "Widgets sin conexión",
+                                  systemImage: DatosWidget.grupoFunciona ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                                .foregroundStyle(DatosWidget.grupoFunciona ? Color.green : Color.orange)
+                            Text("Grupo: \(DatosWidget.grupo)").font(.caption2).foregroundStyle(Tema.tenue)
+                            let perfil = DatosWidget.gruposDelPerfil()
+                            Text(perfil.isEmpty ? "El perfil de instalación no trae grupos." : "Perfil: \(perfil.joined(separator: ", "))")
+                                .font(.caption2).foregroundStyle(Tema.tenue)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+
                     TituloSeccion(texto: "Tu perfil de disciplina")
                     Tarjeta {
                         RadarAtributos(eventos: eventos)

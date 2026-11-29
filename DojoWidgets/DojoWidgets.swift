@@ -79,6 +79,8 @@ struct SinDatos: View {
         VStack(spacing: 6) {
             Image(systemName: "figure.martial.arts").font(.title2).foregroundStyle(ColoresCinturon.dorado)
             Text("Abre Dojo para cargar tus datos").font(.caption2).multilineTextAlignment(.center).foregroundStyle(.secondary)
+            Text(DatosWidget.grupoFunciona ? "Grupo OK" : "Grupo no disponible")
+                .font(.system(size: 8)).foregroundStyle(DatosWidget.grupoFunciona ? Color.green : Color.orange)
         }
     }
 }

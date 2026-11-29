@@ -176,6 +176,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Dojo;
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Dojo usa Face ID para que nadie más vea tu progreso.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Dojo usa la cámara para tomar la foto de evidencia al completar una tarea.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Dojo registra dónde empiezas y terminas cada sesión para comprobar tu evidencia.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -204,6 +205,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Dojo;
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Dojo usa Face ID para que nadie más vea tu progreso.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Dojo usa la cámara para tomar la foto de evidencia al completar una tarea.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Dojo registra dónde empiezas y terminas cada sesión para comprobar tu evidencia.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;

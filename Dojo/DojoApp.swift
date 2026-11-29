@@ -24,6 +24,7 @@ struct ContentView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @Query private var vicios: [Vice]
+    @State private var vieneDeFondo = false
 
     var body: some View {
         TabView {
@@ -39,13 +40,21 @@ struct ContentView: View {
                 .tabItem { Label("Perfil", systemImage: "person.crop.circle.fill") }
         }
         .onAppear {
-            Notifier.pedirPermiso()
+            Candado.shared.bloquear()
+            Candado.shared.desbloquear()
             Notifier.programarCierreDiario()
-            Ubicador.shared.pedirPermiso()
             Game.cierreDiario(en: context)
             Game.premiarDiasLimpios(vicios, en: context)
         }
         .onChange(of: scenePhase) { _, nueva in
+            if nueva == .background {
+                Candado.shared.bloquear()
+                vieneDeFondo = true
+            }
+            if nueva == .active && vieneDeFondo {
+                vieneDeFondo = false
+                Candado.shared.desbloquear()
+            }
             if nueva == .active {
                 Game.cierreDiario(en: context)
                 Game.premiarDiasLimpios(vicios, en: context)

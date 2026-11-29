@@ -3,7 +3,8 @@ import SwiftData
 
 struct ViciosView: View {
     @Environment(\.modelContext) private var context
-    @Query(sort: \Vice.createdAt) private var vicios: [Vice]
+    @Query(sort: \Vice.createdAt) private var todos: [Vice]
+    private var vicios: [Vice] { todos.filter { !$0.archivado } }
 
     @State private var mostrarNuevo = false
     @State private var nombreNuevo = ""
@@ -25,8 +26,7 @@ struct ViciosView: View {
                     }
                     ForEach(vicios) { vicio in
                         TarjetaVicio(vicio: vicio, alRecaer: { vicioEnRecaida = vicio }, alBorrar: {
-                            context.delete(vicio)
-                            try? context.save()
+                            Game.archivar(vicio, en: context)
                         })
                     }
                 }
@@ -109,7 +109,7 @@ struct TarjetaVicio: View {
                 }
                 Spacer(minLength: 0)
                 Menu {
-                    Button("Eliminar", role: .destructive, action: alBorrar)
+                    Button("Dejar de seguir (el historial se conserva)", role: .destructive, action: alBorrar)
                 } label: {
                     Image(systemName: "ellipsis").foregroundStyle(Tema.tenue).padding(8)
                 }

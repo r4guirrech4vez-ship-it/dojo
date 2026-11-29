@@ -29,7 +29,7 @@ enum Notifier {
     static func programarCierreDiario(hora: Int = 21, minuto: Int = 30) {
         let content = UNMutableNotificationContent()
         content.title = "Cierra tu día"
-        content.body = "Registra tus horas y revisa tus tareas antes de dormir."
+        content.body = "Registra tus 24 horas: cada hora sin registrar resta 10 XP. Planifica las tareas de mañana para que valgan el 100%."
         content.sound = .default
         var comps = DateComponents()
         comps.hour = hora

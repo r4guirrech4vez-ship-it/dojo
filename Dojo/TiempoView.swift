@@ -5,17 +5,19 @@ struct TiempoView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \TimeEntry.date, order: .reverse) private var registros: [TimeEntry]
     @State private var mostrarNuevo = false
+    @State private var registroAAnular: TimeEntry?
+    @State private var motivo = ""
 
     private var deHoy: [TimeEntry] {
         registros.filter { Calendar.current.isDateInToday($0.date) }
     }
 
     private var minutosHoy: Int {
-        deHoy.reduce(0) { $0 + $1.minutes }
+        Game.minutosRegistrados(registros)
     }
 
     private func minutos(_ categoria: CategoriaTiempo) -> Int {
-        deHoy.filter { $0.categoriaRaw == categoria.rawValue }.reduce(0) { $0 + $1.minutes }
+        deHoy.filter { !$0.anulada && $0.categoriaRaw == categoria.rawValue }.reduce(0) { $0 + $1.minutes }
     }
 
     var body: some View {
@@ -35,8 +37,8 @@ struct TiempoView: View {
                             VStack(spacing: 12) {
                                 ForEach(deHoy) { registro in
                                     FilaRegistro(registro: registro) {
-                                        context.delete(registro)
-                                        try? context.save()
+                                        motivo = ""
+                                        registroAAnular = registro
                                     }
                                 }
                             }
@@ -59,6 +61,21 @@ struct TiempoView: View {
             .sheet(isPresented: $mostrarNuevo) {
                 NuevoTiempoView(categoriaInicial: .trabajo)
             }
+            .alert("Anular registro", isPresented: Binding(
+                get: { registroAAnular != nil },
+                set: { if !$0 { registroAAnular = nil } }
+            )) {
+                TextField("Motivo", text: $motivo)
+                Button("Anular", role: .destructive) {
+                    if let r = registroAAnular {
+                        Game.anular(r, motivo: motivo.trimmingCharacters(in: .whitespacesAndNewlines), en: context)
+                    }
+                    registroAAnular = nil
+                }
+                Button("Cancelar", role: .cancel) { registroAAnular = nil }
+            } message: {
+                Text("No se borra: queda tachado y se registra un asiento de corrección que devuelve la XP.")
+            }
         }
     }
 
@@ -72,11 +89,24 @@ struct TiempoView: View {
                         .font(.footnote.monospacedDigit())
                         .foregroundStyle(Tema.tenue)
                 }
+                BarraProgreso(valor: Double(minutosHoy) / 1440.0,
+                              color: minutosHoy >= 1440 ? .green : Tema.dorado)
+                Text(textoCierre)
+                    .font(.caption)
+                    .foregroundStyle(minutosHoy >= 1440 ? Color.green : Color.orange)
                 ForEach(CategoriaTiempo.allCases) { categoria in
                     FilaCategoria(categoria: categoria, minutos: minutos(categoria))
                 }
             }
         }
+    }
+}
+
+extension TiempoView {
+    fileprivate var textoCierre: String {
+        let horas = (1440 - minutosHoy) / 60
+        if horas <= 0 { return "Tu día cuadra: 24 horas registradas." }
+        return "Faltan \(horas) h por registrar. Al cerrar el día, cada hora sin registrar resta \(Game.castigoHoraSinRegistro) XP (−\(horas * Game.castigoHoraSinRegistro) XP)."
     }
 }
 
@@ -103,7 +133,7 @@ struct FilaCategoria: View {
 
 struct FilaRegistro: View {
     let registro: TimeEntry
-    let alBorrar: () -> Void
+    let alAnular: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
@@ -114,8 +144,11 @@ struct FilaRegistro: View {
                 HStack(spacing: 6) {
                     Text("\(registro.categoria.nombre) · \(Formato.duracion(registro.minutes))")
                         .font(.subheadline)
-                    if registro.verified {
+                        .strikethrough(registro.anulada, color: .red)
+                    if registro.verified && registro.conGPS {
                         Image(systemName: "checkmark.seal.fill").font(.caption).foregroundStyle(.green)
+                    } else if registro.verified {
+                        Image(systemName: "location.slash.fill").font(.caption).foregroundStyle(.orange)
                     }
                 }
                 Text(registro.note.isEmpty
@@ -123,17 +156,31 @@ struct FilaRegistro: View {
                      : "\(registro.date.formatted(date: .omitted, time: .shortened)) · \(registro.note)")
                     .font(.caption)
                     .foregroundStyle(Tema.tenue)
+                if !registro.lugarInicio.isEmpty || !registro.lugarFin.isEmpty {
+                    Label("\(registro.lugarInicio.isEmpty ? "?" : registro.lugarInicio) → \(registro.lugarFin.isEmpty ? "?" : registro.lugarFin)",
+                          systemImage: "mappin.and.ellipse")
+                        .font(.caption2)
+                        .foregroundStyle(Tema.tenue)
+                }
+                if registro.anulada {
+                    Text("Anulado: \(registro.motivoAnulacion)")
+                        .font(.caption2)
+                        .foregroundStyle(.red)
+                }
             }
             Spacer()
-            if registro.xp != 0 {
-                Text(registro.xp > 0 ? "+\(registro.xp) XP" : "\(registro.xp) XP")
+            if registro.xpOtorgada != 0 {
+                Text(registro.xpOtorgada > 0 ? "+\(registro.xpOtorgada) XP" : "\(registro.xpOtorgada) XP")
                     .font(.caption.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(registro.xp > 0 ? Tema.dorado : Color.red)
+                    .foregroundStyle(registro.anulada ? Tema.tenue : (registro.xpOtorgada > 0 ? Tema.dorado : Color.red))
+                    .strikethrough(registro.anulada)
             }
-            Button(action: alBorrar) {
-                Image(systemName: "trash").font(.footnote).foregroundStyle(Tema.tenue)
+            if !registro.anulada {
+                Button(action: alAnular) {
+                    Image(systemName: "arrow.uturn.backward.circle").font(.footnote).foregroundStyle(Tema.tenue)
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
     }
 }
@@ -176,7 +223,7 @@ struct NuevoTiempoView: View {
                     Text(xp == 0 ? "No suma ni resta XP." : (xp > 0 ? "Suma \(xp) XP en \(categoria.area.nombre)." : "Resta \(-xp) XP en \(categoria.area.nombre)."))
                         .foregroundStyle(xp < 0 ? Color.red : Tema.dorado)
                 } footer: {
-                    Text("Anotado a mano vale solo el 25%. Para ganar la XP completa usa el cronómetro en vivo.")
+                    Text("Anotado a mano vale solo el 25% y no cuenta para el examen. Para la XP completa y comprobada usa el cronómetro en vivo con GPS.")
                 }
             }
             .navigationTitle("Registrar tiempo")

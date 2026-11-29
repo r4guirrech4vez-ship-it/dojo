@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import Charts
+import CoreLocation
 
 // MARK: - Fondo con luces en movimiento
 
@@ -275,8 +276,16 @@ struct TarjetaSesion: View {
     @Environment(\.modelContext) private var context
     @AppStorage("sesionInicio") private var sesionInicio: Double = 0
     @AppStorage("sesionCategoria") private var sesionCategoria: String = CategoriaTiempo.deporte.rawValue
+    @AppStorage("sesionLat") private var sesionLat: Double = 999
+    @AppStorage("sesionLon") private var sesionLon: Double = 999
+    @AppStorage("sesionLugar") private var sesionLugar: String = ""
+    @Query private var lugares: [Lugar]
 
     @State private var pulso = false
+    @State private var terminando = false
+    @State private var buscandoInicio = false
+
+    private var tieneGPSInicio: Bool { sesionLat != 999 }
 
     private var categoria: CategoriaTiempo {
         CategoriaTiempo(rawValue: sesionCategoria) ?? .deporte
@@ -300,7 +309,7 @@ struct TarjetaSesion: View {
                 Label("Sesión en vivo", systemImage: "stopwatch.fill")
                     .font(.headline)
                 Spacer()
-                Text("XP completa")
+                Text("XP completa · con GPS")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.green)
             }
@@ -324,9 +333,7 @@ struct TarjetaSesion: View {
                     .background(Color.white.opacity(0.08), in: Capsule())
                 }
                 Spacer()
-                Button {
-                    sesionInicio = Date().timeIntervalSince1970
-                } label: {
+                Button(action: iniciar) {
                     Label("Iniciar", systemImage: "play.fill")
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(.black)
@@ -357,6 +364,20 @@ struct TarjetaSesion: View {
                 Spacer()
                 Text("\(categoria.xpPorHora) XP/h").font(.caption).foregroundStyle(Tema.tenue)
             }
+            HStack(spacing: 6) {
+                if buscandoInicio {
+                    ProgressView().controlSize(.mini)
+                    Text("Buscando ubicación de inicio…")
+                } else if tieneGPSInicio {
+                    Image(systemName: "location.fill").foregroundStyle(.green)
+                    Text(sesionLugar.isEmpty ? "Inicio registrado con GPS" : "Inicio en \(sesionLugar)")
+                } else {
+                    Image(systemName: "location.slash.fill").foregroundStyle(.orange)
+                    Text("Sin GPS de inicio: no contará como comprobada")
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(Tema.tenue)
             Text(Date(timeIntervalSince1970: sesionInicio), style: .timer)
                 .font(.system(size: 52, weight: .bold, design: .rounded))
                 .monospacedDigit()
@@ -370,7 +391,7 @@ struct TarjetaSesion: View {
                 .foregroundStyle(Tema.tenue)
                 Spacer()
                 Button(action: terminar) {
-                    Label("Terminar", systemImage: "stop.fill")
+                    Label(terminando ? "Guardando…" : "Terminar", systemImage: "stop.fill")
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 20)
@@ -378,16 +399,48 @@ struct TarjetaSesion: View {
                         .background(Color.red.opacity(0.85), in: Capsule())
                 }
                 .buttonStyle(.plain)
+                .disabled(terminando)
             }
+        }
+    }
+
+    private func iniciar() {
+        sesionInicio = Date().timeIntervalSince1970
+        sesionLat = 999
+        sesionLon = 999
+        sesionLugar = ""
+        buscandoInicio = true
+        Task { @MainActor in
+            if let u = await Ubicador.shared.ubicacionActual() {
+                sesionLat = u.coordinate.latitude
+                sesionLon = u.coordinate.longitude
+                sesionLugar = Lugares.nombre(para: u, en: lugares)
+            }
+            buscandoInicio = false
         }
     }
 
     private func terminar() {
         let segundos = Date().timeIntervalSince1970 - sesionInicio
         let minutos = min(960, max(1, Int(segundos / 60)))
-        Game.registrarTiempo(categoria, minutos: minutos, nota: "Cronometrado",
-                             fecha: Date(), comprobado: true, en: context)
-        sesionInicio = 0
-        pulso = false
+        let cat = categoria
+        let latI: Double? = tieneGPSInicio ? sesionLat : nil
+        let lonI: Double? = tieneGPSInicio ? sesionLon : nil
+        let lugarI = sesionLugar
+        terminando = true
+        Task { @MainActor in
+            let fin = await Ubicador.shared.ubicacionActual()
+            Game.registrarTiempo(cat, minutos: minutos, nota: "Cronometrado", fecha: Date(), comprobado: true,
+                                 latInicio: latI, lonInicio: lonI, lugarInicio: lugarI,
+                                 latFin: fin?.coordinate.latitude, lonFin: fin?.coordinate.longitude,
+                                 lugarFin: fin.map { Lugares.nombre(para: $0, en: lugares) } ?? "",
+                                 en: context)
+            sesionInicio = 0
+            sesionLat = 999
+            sesionLon = 999
+            sesionLugar = ""
+            pulso = false
+            terminando = false
+        }
     }
 }

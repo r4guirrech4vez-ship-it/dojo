@@ -137,6 +137,23 @@ enum CategoriaTiempo: String, CaseIterable, Identifiable {
     }
 }
 
+// MARK: - Evidencia
+
+/// Qué respaldo tiene una XP. Solo la comprobada (más la neutra y las penalizaciones) cuenta para el examen.
+enum Evidencia: Int {
+    case sin = 0          // sin respaldo: vale para el día, pero no para el examen
+    case comprobada = 1   // foto en el momento, cronómetro con GPS
+    case neutra = 2       // reglas automáticas: vicios, cierre diario
+
+    var icono: String {
+        switch self {
+        case .sin: return "questionmark.circle"
+        case .comprobada: return "checkmark.seal.fill"
+        case .neutra: return "gearshape.fill"
+        }
+    }
+}
+
 // MARK: - Modelos guardados (SwiftData)
 
 @Model
@@ -150,6 +167,15 @@ final class TaskItem {
     var completedAt: Date?
     var createdAt: Date
     var notificationID: String
+    // Evidencia
+    @Attribute(.externalStorage) var foto: Data?
+    var latitud: Double?
+    var longitud: Double?
+    var lugar: String = ""
+    var xpOtorgada: Int = 0
+    // Bitácora: nada se borra, se anula
+    var anulada: Bool = false
+    var motivoAnulacion: String = ""
 
     init(title: String,
          area: Area = .disciplina,
@@ -169,6 +195,12 @@ final class TaskItem {
 
     var area: Area { Area(rawValue: areaRaw) ?? .disciplina }
     var dificultad: Dificultad { Dificultad(rawValue: dificultadRaw) ?? .media }
+
+    /// Planificada si se creó un día antes del día en que se completa (o de hoy, si sigue pendiente).
+    func planificada(al dia: Date = Date()) -> Bool {
+        let cal = Calendar.current
+        return cal.startOfDay(for: createdAt) < cal.startOfDay(for: dia)
+    }
 }
 
 @Model
@@ -179,6 +211,16 @@ final class TimeEntry {
     var note: String
     /// true si se midió con el cronómetro en vivo; false si se anotó a mano.
     var verified: Bool
+    // Ubicación al iniciar y al terminar la sesión
+    var latInicio: Double?
+    var lonInicio: Double?
+    var latFin: Double?
+    var lonFin: Double?
+    var lugarInicio: String = ""
+    var lugarFin: String = ""
+    var xpOtorgada: Int = 0
+    var anulada: Bool = false
+    var motivoAnulacion: String = ""
 
     init(categoria: CategoriaTiempo, date: Date = Date(), minutes: Int, note: String = "", verified: Bool = false) {
         self.categoriaRaw = categoria.rawValue
@@ -189,6 +231,8 @@ final class TimeEntry {
     }
 
     var categoria: CategoriaTiempo { CategoriaTiempo(rawValue: categoriaRaw) ?? .ocio }
+    /// Cronometrado y con ubicación al inicio y al final.
+    var conGPS: Bool { latInicio != nil && latFin != nil }
     /// Lo cronometrado vale completo; lo anotado a mano vale 25%. Las penalizaciones siempre valen completas.
     var xp: Int {
         let base = categoria.xpPorHora * minutes / 60
@@ -203,6 +247,7 @@ final class Vice {
     var relapses: Int
     var lastAwarded: Date
     var createdAt: Date
+    var archivado: Bool = false
 
     init(name: String) {
         self.name = name
@@ -225,15 +270,42 @@ final class XPEvent {
     var amount: Int
     var areaRaw: String
     var reason: String
+    var evidenciaRaw: Int = 0
+    /// true si es un asiento de corrección (anulación de otro registro).
+    var esCorreccion: Bool = false
+    var creadoEn: Date = Date()
 
-    init(amount: Int, area: Area, reason: String, date: Date = Date()) {
+    init(amount: Int, area: Area, reason: String, date: Date = Date(),
+         evidencia: Evidencia = .sin, esCorreccion: Bool = false) {
         self.date = date
         self.amount = amount
         self.areaRaw = area.rawValue
         self.reason = reason
+        self.evidenciaRaw = evidencia.rawValue
+        self.esCorreccion = esCorreccion
+        self.creadoEn = Date()
     }
 
     var area: Area { Area(rawValue: areaRaw) ?? .disciplina }
+    var evidencia: Evidencia { Evidencia(rawValue: evidenciaRaw) ?? .sin }
+}
+
+/// Lugar guardado (casa, academia, oficina) para reconocer dónde se hizo una sesión.
+@Model
+final class Lugar {
+    var nombre: String
+    var latitud: Double
+    var longitud: Double
+    var radio: Double = 150
+    var createdAt: Date = Date()
+
+    init(nombre: String, latitud: Double, longitud: Double, radio: Double = 150) {
+        self.nombre = nombre
+        self.latitud = latitud
+        self.longitud = longitud
+        self.radio = radio
+        self.createdAt = Date()
+    }
 }
 
 // MARK: - Base de datos compartida (app + Siri)
@@ -241,7 +313,7 @@ final class XPEvent {
 enum DataStore {
     static let container: ModelContainer = {
         do {
-            return try ModelContainer(for: TaskItem.self, TimeEntry.self, Vice.self, XPEvent.self)
+            return try ModelContainer(for: TaskItem.self, TimeEntry.self, Vice.self, XPEvent.self, Lugar.self)
         } catch {
             fatalError("No se pudo crear la base de datos: \(error)")
         }

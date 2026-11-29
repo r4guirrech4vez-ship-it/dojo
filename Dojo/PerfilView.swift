@@ -12,6 +12,20 @@ struct PerfilView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
+                    NavigationLink {
+                        LugaresView()
+                    } label: {
+                        Tarjeta {
+                            HStack {
+                                Label("Mis lugares (casa, academia, oficina)", systemImage: "mappin.and.ellipse")
+                                    .foregroundStyle(.white)
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(Tema.tenue)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+
                     TituloSeccion(texto: "Tu perfil de disciplina")
                     Tarjeta {
                         RadarAtributos(eventos: eventos)
@@ -51,7 +65,7 @@ struct PerfilView: View {
                         }
                     }
 
-                    TituloSeccion(texto: "Historial de experiencia")
+                    TituloSeccion(texto: "Bitácora de experiencia (nada se borra)")
                     Tarjeta {
                         if recientes.isEmpty {
                             Text("Todavía no ganas experiencia. Completa una tarea o registra tu tiempo.")
@@ -138,12 +152,24 @@ struct FilaEvento: View {
                 .foregroundStyle(evento.area.color)
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 1) {
-                Text(evento.reason).font(.subheadline).lineLimit(1)
+                HStack(spacing: 4) {
+                    if evento.esCorreccion {
+                        Text("CORRECCIÓN")
+                            .font(.system(size: 9, weight: .heavy))
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 1)
+                            .background(Color.red.opacity(0.7), in: Capsule())
+                    }
+                    Text(evento.reason).font(.subheadline).lineLimit(2)
+                }
                 Text(evento.date.formatted(date: .abbreviated, time: .shortened))
                     .font(.caption2)
                     .foregroundStyle(Tema.tenue)
             }
             Spacer()
+            Image(systemName: evento.evidencia.icono)
+                .font(.caption)
+                .foregroundStyle(evento.evidencia == .comprobada ? Color.green : (evento.evidencia == .sin ? Color.orange : Tema.tenue))
             Text(evento.amount > 0 ? "+\(evento.amount)" : "\(evento.amount)")
                 .font(.subheadline.weight(.semibold).monospacedDigit())
                 .foregroundStyle(evento.amount > 0 ? Tema.dorado : Color.red)

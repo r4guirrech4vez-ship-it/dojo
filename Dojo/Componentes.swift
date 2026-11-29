@@ -96,15 +96,23 @@ struct FilaTarea: View {
                     .foregroundStyle(tarea.isDone ? Color.green : tarea.area.color)
             }
             .buttonStyle(.plain)
-            .disabled(tarea.isDone)
+            .disabled(tarea.isDone || tarea.anulada)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(tarea.title)
-                    .strikethrough(tarea.isDone)
-                    .foregroundStyle(tarea.isDone ? Tema.tenue : Color.white)
+                    .strikethrough(tarea.isDone || tarea.anulada, color: tarea.anulada ? .red : nil)
+                    .foregroundStyle(tarea.isDone || tarea.anulada ? Tema.tenue : Color.white)
                 HStack(spacing: 8) {
                     Label(tarea.area.nombre, systemImage: tarea.area.icono)
-                    if let fecha = tarea.dueDate {
+                    if tarea.anulada {
+                        Text("Anulada: \(tarea.motivoAnulacion)").foregroundStyle(.red)
+                    } else if tarea.isDone {
+                        Image(systemName: tarea.foto == nil ? "camera.metering.unknown" : "camera.fill")
+                            .foregroundStyle(tarea.foto == nil ? Color.orange : Color.green)
+                    } else if tarea.planificada() {
+                        Label("Planificada", systemImage: "calendar.badge.checkmark").foregroundStyle(.green)
+                    }
+                    if let fecha = tarea.dueDate, !tarea.isDone, !tarea.anulada {
                         Text(fecha.formatted(date: .abbreviated, time: .shortened))
                     }
                 }
@@ -112,9 +120,10 @@ struct FilaTarea: View {
                 .foregroundStyle(Tema.tenue)
             }
             Spacer()
-            Text("+\(tarea.dificultad.xp) XP")
+            Text(tarea.isDone || tarea.anulada ? "+\(tarea.xpOtorgada) XP" : "hasta +\(Game.xpTarea(tarea, conFoto: true)) XP")
                 .font(.caption.weight(.semibold).monospacedDigit())
-                .foregroundStyle(Tema.dorado)
+                .foregroundStyle(tarea.anulada ? Tema.tenue : Tema.dorado)
+                .strikethrough(tarea.anulada)
         }
     }
 }

@@ -101,6 +101,10 @@ struct Progreso {
     var diasEnCamino: Int = 0
     var diasCumplidos30: Int = 0
     var racha: Int = 0
+    /// XP que cuenta para el examen: todo menos la XP positiva sin evidencia.
+    var xpExamen: Int = 0
+    /// Proporción de la XP positiva que tiene evidencia (0 a 1).
+    var evidencia: Double = 0
 
     var consistencia: Double { Double(diasCumplidos30) / 30.0 }
 }
@@ -150,13 +154,25 @@ enum Game {
             offset += 1
         }
         p.racha = racha
+
+        // Evidencia: se usan saldos netos por tipo, así una anulación compensa exactamente a su original.
+        let netoSin = events.filter { $0.evidenciaRaw == Evidencia.sin.rawValue }.reduce(0) { $0 + $1.amount }
+        let netoComprobado = events.filter { $0.evidenciaRaw == Evidencia.comprobada.rawValue }.reduce(0) { $0 + $1.amount }
+        let sinPositivo = max(0, netoSin)
+        let comprobado = max(0, netoComprobado)
+        p.xpExamen = max(0, events.reduce(0) { $0 + $1.amount } - sinPositivo)
+        p.evidencia = comprobado + sinPositivo == 0 ? 0 : Double(comprobado) / Double(comprobado + sinPositivo)
         return p
     }
 
+    /// Evidencia mínima exigida para ascender.
+    static let evidenciaMinima = 0.9
+
     static func cumple(_ rango: Rango, _ p: Progreso) -> Bool {
-        p.xpTotal >= rango.xpRequerida
+        p.xpExamen >= rango.xpRequerida
             && p.diasEnCamino >= rango.diasMinimos
             && p.consistencia >= rango.consistenciaRequerida
+            && p.evidencia >= evidenciaMinima
     }
 
     // MARK: Atributos (nivel 1 a 100 por área)
@@ -190,24 +206,147 @@ enum Game {
         try? context.save()
     }
 
-    @MainActor
-    static func completar(_ tarea: TaskItem, en context: ModelContext) {
-        guard !tarea.isDone else { return }
-        tarea.isDone = true
-        tarea.completedAt = Date()
-        Notifier.cancel(id: tarea.notificationID)
-        otorgar(tarea.dificultad.xp, area: tarea.area, motivo: "Tarea: \(tarea.title)", en: context)
+    /// XP de una tarea: con foto y planificada el día anterior 100%; con foto del mismo día 50%; sin foto 25%.
+    static func xpTarea(_ tarea: TaskItem, conFoto: Bool, al dia: Date = Date()) -> Int {
+        let base = tarea.dificultad.xp
+        if !conFoto { return max(1, base / 4) }
+        return tarea.planificada(al: dia) ? base : base / 2
     }
 
     @MainActor
-    static func registrarTiempo(_ categoria: CategoriaTiempo, minutos: Int, nota: String = "", fecha: Date = Date(), comprobado: Bool = false, en context: ModelContext) {
+    static func completar(_ tarea: TaskItem, foto: Data? = nil, latitud: Double? = nil, longitud: Double? = nil,
+                          lugar: String = "", en context: ModelContext) {
+        guard !tarea.isDone, !tarea.anulada else { return }
+        let ahora = Date()
+        let xp = xpTarea(tarea, conFoto: foto != nil, al: ahora)
+        let detalle: String
+        if foto == nil {
+            detalle = "sin foto · 25%"
+        } else {
+            detalle = tarea.planificada(al: ahora) ? "con foto · planificada" : "con foto · del mismo día · 50%"
+        }
+        tarea.isDone = true
+        tarea.completedAt = ahora
+        tarea.foto = foto
+        tarea.latitud = latitud
+        tarea.longitud = longitud
+        tarea.lugar = lugar
+        tarea.xpOtorgada = xp
+        Notifier.cancel(id: tarea.notificationID)
+        context.insert(XPEvent(amount: xp, area: tarea.area, reason: "Tarea: \(tarea.title) (\(detalle))",
+                               date: ahora, evidencia: foto == nil ? .sin : .comprobada))
+        try? context.save()
+    }
+
+    @MainActor
+    static func registrarTiempo(_ categoria: CategoriaTiempo, minutos: Int, nota: String = "", fecha: Date = Date(),
+                                comprobado: Bool = false,
+                                latInicio: Double? = nil, lonInicio: Double? = nil, lugarInicio: String = "",
+                                latFin: Double? = nil, lonFin: Double? = nil, lugarFin: String = "",
+                                en context: ModelContext) {
         let entry = TimeEntry(categoria: categoria, date: fecha, minutes: minutos, note: nota, verified: comprobado)
+        entry.latInicio = latInicio
+        entry.lonInicio = lonInicio
+        entry.lugarInicio = lugarInicio
+        entry.latFin = latFin
+        entry.lonFin = lonFin
+        entry.lugarFin = lugarFin
+        entry.xpOtorgada = entry.xp
         context.insert(entry)
         if entry.xp != 0 {
-            context.insert(XPEvent(amount: entry.xp, area: categoria.area,
-                                   reason: "\(categoria.nombre): \(Formato.duracion(minutos))\(comprobado ? " (cronometrado)" : "")", date: fecha))
+            let conEvidencia = comprobado && entry.conGPS
+            var texto = "\(categoria.nombre): \(Formato.duracion(minutos))"
+            if comprobado { texto += conEvidencia ? " (cronometrado con GPS)" : " (cronometrado sin GPS)" }
+            context.insert(XPEvent(amount: entry.xp, area: categoria.area, reason: texto, date: fecha,
+                                   evidencia: conEvidencia ? .comprobada : .sin))
         }
         try? context.save()
+    }
+
+    // MARK: Bitácora inalterable: anular en vez de borrar
+
+    @MainActor
+    static func anular(_ tarea: TaskItem, motivo: String, en context: ModelContext) {
+        guard !tarea.anulada else { return }
+        let texto = motivo.isEmpty ? "sin motivo" : motivo
+        tarea.anulada = true
+        tarea.motivoAnulacion = texto
+        Notifier.cancel(id: tarea.notificationID)
+        if tarea.isDone && tarea.xpOtorgada != 0 {
+            context.insert(XPEvent(amount: -tarea.xpOtorgada, area: tarea.area,
+                                   reason: "Anulación de tarea: \(tarea.title) · \(texto)",
+                                   date: tarea.completedAt ?? Date(),
+                                   evidencia: tarea.foto == nil ? .sin : .comprobada, esCorreccion: true))
+        }
+        try? context.save()
+    }
+
+    @MainActor
+    static func anular(_ registro: TimeEntry, motivo: String, en context: ModelContext) {
+        guard !registro.anulada else { return }
+        let texto = motivo.isEmpty ? "sin motivo" : motivo
+        registro.anulada = true
+        registro.motivoAnulacion = texto
+        if registro.xpOtorgada != 0 {
+            context.insert(XPEvent(amount: -registro.xpOtorgada, area: registro.categoria.area,
+                                   reason: "Anulación de tiempo: \(registro.categoria.nombre) \(Formato.duracion(registro.minutes)) · \(texto)",
+                                   date: registro.date,
+                                   evidencia: (registro.verified && registro.conGPS) ? .comprobada : .sin,
+                                   esCorreccion: true))
+        }
+        try? context.save()
+    }
+
+    @MainActor
+    static func archivar(_ vicio: Vice, en context: ModelContext) {
+        vicio.archivado = true
+        try? context.save()
+    }
+
+    // MARK: Cierre diario: las 24 horas deben cuadrar
+
+    static let castigoHoraSinRegistro = 10
+
+    /// Revisa cada día terminado desde el último cierre y resta 10 XP por hora sin registrar.
+    /// La primera vez solo deja marcado hoy como punto de partida.
+    @MainActor
+    static func cierreDiario(en context: ModelContext) {
+        let defaults = UserDefaults.standard
+        let cal = Calendar.current
+        let hoy = cal.startOfDay(for: Date())
+        let guardado = defaults.double(forKey: "cierreHasta")
+        if guardado == 0 {
+            defaults.set(hoy.timeIntervalSince1970, forKey: "cierreHasta")
+            return
+        }
+        var dia = cal.startOfDay(for: Date(timeIntervalSince1970: guardado))
+        guard dia < hoy else { return }
+        let registros = ((try? context.fetch(FetchDescriptor<TimeEntry>())) ?? []).filter { !$0.anulada }
+        var revisados = 0
+        while dia < hoy && revisados < 60 {
+            let minutos = min(1440, registros
+                .filter { cal.isDate($0.date, inSameDayAs: dia) }
+                .reduce(0) { $0 + $1.minutes })
+            let horas = (1440 - minutos) / 60
+            if horas > 0 {
+                let fechaAsiento = cal.date(byAdding: .minute, value: 1439, to: dia) ?? dia
+                context.insert(XPEvent(amount: -castigoHoraSinRegistro * horas, area: .disciplina,
+                                       reason: "Cierre del \(dia.formatted(date: .abbreviated, time: .omitted)): \(horas) h sin registrar",
+                                       date: fechaAsiento, evidencia: .neutra))
+            }
+            guard let siguiente = cal.date(byAdding: .day, value: 1, to: dia) else { break }
+            dia = siguiente
+            revisados += 1
+        }
+        defaults.set(hoy.timeIntervalSince1970, forKey: "cierreHasta")
+        try? context.save()
+    }
+
+    /// Minutos registrados (no anulados) en el día de `fecha`.
+    static func minutosRegistrados(_ registros: [TimeEntry], el fecha: Date = Date()) -> Int {
+        let cal = Calendar.current
+        return min(1440, registros.filter { !$0.anulada && cal.isDate($0.date, inSameDayAs: fecha) }
+            .reduce(0) { $0 + $1.minutes })
     }
 
     /// Entrega XP por cada día completo sin recaer, desde la última vez que se revisó.
@@ -215,12 +354,12 @@ enum Game {
     static func premiarDiasLimpios(_ vicios: [Vice], en context: ModelContext) {
         let cal = Calendar.current
         let hoy = cal.startOfDay(for: Date())
-        for v in vicios {
+        for v in vicios where !v.archivado {
             let dias = cal.dateComponents([.day], from: cal.startOfDay(for: v.lastAwarded), to: hoy).day ?? 0
             if dias > 0 {
                 v.lastAwarded = Date()
                 context.insert(XPEvent(amount: xpPorDiaLimpio * dias, area: .disciplina,
-                                       reason: "\(dias) día(s) sin \(v.name)"))
+                                       reason: "\(dias) día(s) sin \(v.name)", evidencia: .neutra))
             }
         }
         try? context.save()
@@ -231,7 +370,8 @@ enum Game {
         vicio.since = Date()
         vicio.lastAwarded = Date()
         vicio.relapses += 1
-        otorgar(-castigoRecaida, area: .disciplina, motivo: "Recaída: \(vicio.name)", en: context)
+        context.insert(XPEvent(amount: -castigoRecaida, area: .disciplina, reason: "Recaída: \(vicio.name)", evidencia: .neutra))
+        try? context.save()
     }
 }
 

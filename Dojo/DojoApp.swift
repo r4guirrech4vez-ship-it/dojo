@@ -41,10 +41,13 @@ struct ContentView: View {
         .onAppear {
             Notifier.pedirPermiso()
             Notifier.programarCierreDiario()
+            Ubicador.shared.pedirPermiso()
+            Game.cierreDiario(en: context)
             Game.premiarDiasLimpios(vicios, en: context)
         }
         .onChange(of: scenePhase) { _, nueva in
             if nueva == .active {
+                Game.cierreDiario(en: context)
                 Game.premiarDiasLimpios(vicios, en: context)
             }
         }

@@ -11,6 +11,7 @@ struct HoyView: View {
 
     @State private var mostrarAscenso = false
     @State private var categoriaRapida: CategoriaTiempo?
+    @State private var tareaACompletar: TaskItem?
 
     private var progreso: Progreso {
         Game.progreso(events: eventos, inicio: Date(timeIntervalSince1970: inicio))
@@ -19,7 +20,7 @@ struct HoyView: View {
     private var rango: Rango { Rango(indice: rangoGuardado) }
 
     private var pendientes: [TaskItem] {
-        Array(tareas.filter { !$0.isDone }.prefix(5))
+        Array(tareas.filter { !$0.isDone && !$0.anulada }.prefix(5))
     }
 
     var body: some View {
@@ -55,6 +56,9 @@ struct HoyView: View {
             }
             .background(FondoAnimado(color: rango.cinturon == .negro ? Color.red : (rango.cinturon == .blanco ? Tema.dorado : rango.cinturon.color)))
             .toolbar(.hidden, for: .navigationBar)
+            .sheet(item: $tareaACompletar) { tarea in
+                CompletarTareaView(tarea: tarea)
+            }
         }
         .sheet(item: $categoriaRapida) { categoria in
             NuevoTiempoView(categoriaInicial: categoria)
@@ -128,7 +132,7 @@ struct HoyView: View {
                 VStack(spacing: 14) {
                     ForEach(pendientes) { tarea in
                         FilaTarea(tarea: tarea) {
-                            withAnimation { Game.completar(tarea, en: context) }
+                            tareaACompletar = tarea
                         }
                     }
                 }
@@ -176,9 +180,15 @@ struct TarjetaCinturon: View {
                             .font(.footnote.weight(.semibold))
                     }
                     Requisito(
-                        titulo: "Experiencia",
-                        detalle: "\(Formato.numero(progreso.xpTotal)) / \(Formato.numero(sig.xpRequerida))",
-                        valor: Double(progreso.xpTotal) / Double(max(1, sig.xpRequerida))
+                        titulo: "Experiencia comprobada",
+                        detalle: "\(Formato.numero(progreso.xpExamen)) / \(Formato.numero(sig.xpRequerida))",
+                        valor: Double(progreso.xpExamen) / Double(max(1, sig.xpRequerida))
+                    )
+                    Requisito(
+                        titulo: "Evidencia",
+                        detalle: "\(Int((progreso.evidencia * 100).rounded()))% / \(Int(Game.evidenciaMinima * 100))%",
+                        valor: progreso.evidencia / Game.evidenciaMinima,
+                        color: Color(red: 0.35, green: 0.85, blue: 0.55)
                     )
                     Requisito(
                         titulo: "Tiempo en el camino",

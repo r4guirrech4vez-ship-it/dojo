@@ -176,6 +176,8 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Dojo;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Dojo usa la cámara para tomar la foto de evidencia al completar una tarea.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Dojo registra dónde empiezas y terminas cada sesión para comprobar tu evidencia.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -202,6 +204,8 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Dojo;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Dojo usa la cámara para tomar la foto de evidencia al completar una tarea.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Dojo registra dónde empiezas y terminas cada sesión para comprobar tu evidencia.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;

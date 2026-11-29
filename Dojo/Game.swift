@@ -215,16 +215,19 @@ enum Game {
 
     @MainActor
     static func completar(_ tarea: TaskItem, foto: Data? = nil, latitud: Double? = nil, longitud: Double? = nil,
-                          lugar: String = "", en context: ModelContext) {
+                          lugar: String = "", minutosPrueba: Int = 0, en context: ModelContext) {
         guard !tarea.isDone, !tarea.anulada else { return }
         let ahora = Date()
-        let xp = xpTarea(tarea, conFoto: foto != nil, al: ahora)
+        let comprobada = foto != nil || minutosPrueba > 0
+        let xp = xpTarea(tarea, conFoto: comprobada, al: ahora)
+        let tipo = foto != nil ? "con foto" : "prueba privada \(minutosPrueba) min + GPS"
         let detalle: String
-        if foto == nil {
+        if !comprobada {
             detalle = "sin foto · 25%"
         } else {
-            detalle = tarea.planificada(al: ahora) ? "con foto · planificada" : "con foto · del mismo día · 50%"
+            detalle = tarea.planificada(al: ahora) ? "\(tipo) · planificada" : "\(tipo) · del mismo día · 50%"
         }
+        tarea.pruebaMinutos = minutosPrueba
         tarea.isDone = true
         tarea.completedAt = ahora
         tarea.foto = foto
@@ -235,7 +238,7 @@ enum Game {
         Notifier.cancel(id: tarea.notificationID)
         if !tarea.alarmaID.isEmpty { Alarmas.cancelar(tarea.alarmaID) }
         context.insert(XPEvent(amount: xp, area: tarea.area, reason: "Tarea: \(tarea.title) (\(detalle))",
-                               date: ahora, evidencia: foto == nil ? .sin : .comprobada))
+                               date: ahora, evidencia: comprobada ? .comprobada : .sin))
         try? context.save()
     }
 

@@ -42,7 +42,7 @@ enum CatalogoEjercicios {
         Ejercicio(nombre: "Dominadas negativas", grupo: .espalda, equipo: "Barra fija", nivel: 1,
                   pasos: ["Sube con un salto o una silla.", "Baja lo más lento posible (5 segundos).", "Repite."],
                   consejo: "Camino para lograr tu primera dominada."),
-        Ejercicio(nombre: "Remo invertido", grupo: .espalda, equipo: "Barra", nivel: 1,
+        Ejercicio(nombre: "Remo invertido", grupo: .espalda, equipo: "Sin equipo", nivel: 1,
                   pasos: ["Bajo una barra a la altura de la cadera o una mesa firme.", "Cuerpo recto, tira el pecho hacia la barra.", "Baja controlado."],
                   consejo: "Pies más adelante = más difícil."),
         Ejercicio(nombre: "Remo con barra", grupo: .espalda, equipo: "Barra", nivel: 2,
@@ -312,8 +312,8 @@ enum CatalogoEjercicios {
         Ejercicio(nombre: "Flexión arquero", grupo: .calistenia, equipo: "Sin equipo", nivel: 3,
                   pasos: ["Manos muy abiertas.", "Baja hacia un lado estirando el otro brazo.", "Alterna."],
                   consejo: "Paso previo a la flexión a una mano."),
-        Ejercicio(nombre: "Dominada australiana", grupo: .calistenia, equipo: "Barra", nivel: 1,
-                  pasos: ["Bajo una barra baja, cuerpo recto.", "Tira el pecho a la barra.", "Baja controlado."],
+        Ejercicio(nombre: "Dominada australiana", grupo: .calistenia, equipo: "Sin equipo", nivel: 1,
+                  pasos: ["Bajo una barra baja o una mesa firme, cuerpo recto.", "Tira el pecho a la barra.", "Baja controlado."],
                   consejo: "Para aprender a tirar con la espalda."),
     ]
 }

@@ -182,7 +182,9 @@ enum Entrenador {
             let fechas = p.grupos.map { ultimo($0)?.timeIntervalSince1970 ?? 0 }
             return fechas.max() ?? 0
         }
-        let plan = PlanEntreno.todos.min { antiguedad($0) < antiguedad($1) } ?? PlanEntreno.todos[0]
+        let enCasa = (UserDefaults.standard.string(forKey: Equipamiento.claveLugar) ?? "casa") != "gimnasio"
+        let candidatos = PlanEntreno.todos.filter { !enCasa || !$0.nombre.localizedCaseInsensitiveContains("gimnasio") }
+        let plan = candidatos.min { antiguedad($0) < antiguedad($1) } ?? PlanEntreno.todos[0]
         let dias = plan.grupos.compactMap { ultimo($0) }.max().map { cal.dateComponents([.day], from: $0, to: Date()).day ?? 0 }
         let motivo = dias.map { "Hace \($0) días que no trabajas \(plan.grupos.map(\.nombre).sorted().joined(separator: ", ").lowercased())." }
             ?? "Todavía no entrenas estos grupos en Dojo. Buen momento para partir."
@@ -195,19 +197,48 @@ enum Entrenador {
 struct DeporteView: View {
     @State private var busqueda = ""
     @State private var grupo: GrupoMuscular?
-    @State private var sinEquipo = false
+    @State private var soloPuedo = true
+    @AppStorage(Equipamiento.claveLugar) private var lugar = "casa"
+    @AppStorage(Equipamiento.claveMio) private var mio = Equipamiento.porDefecto
+
+    private var equipo: Set<String> { Equipamiento.disponibles(lugar: lugar, mio: mio) }
 
     private var filtrados: [Ejercicio] {
-        CatalogoEjercicios.todos.filter { e in
+        let eq = equipo
+        return CatalogoEjercicios.todos.filter { e in
             (grupo == nil || e.grupo == grupo)
-                && (!sinEquipo || e.equipo == "Sin equipo")
+                && (!soloPuedo || e.disponible(con: eq))
                 && (busqueda.isEmpty || Sugerencias.coincide(busqueda, con: e.nombre + " " + e.grupo.nombre))
         }
     }
 
     var body: some View {
         let rec = Entrenador.recomendado()
+        let eq = equipo
         List {
+            Section {
+                Picker("Dónde entrenas", selection: $lugar) {
+                    Label("Casa", systemImage: "house.fill").tag("casa")
+                    Label("Gimnasio", systemImage: "dumbbell.fill").tag("gimnasio")
+                }
+                .pickerStyle(.segmented)
+                if lugar == "casa" {
+                    NavigationLink {
+                        MiEquipoView()
+                    } label: {
+                        let n = Equipamiento.conjunto(mio).count
+                        Label(n == 0 ? "Mi equipamiento: nada (solo peso corporal)" : "Mi equipamiento: \(Equipamiento.conjunto(mio).sorted().joined(separator: ", "))",
+                              systemImage: "shippingbox.fill")
+                            .lineLimit(2)
+                    }
+                }
+            } footer: {
+                Text(lugar == "casa"
+                     ? "En casa, los ejercicios que piden algo que no tienes se cambian solos por uno equivalente."
+                     : "En el gimnasio se usan los ejercicios originales de cada plan.")
+            }
+            .listRowBackground(Tema.tarjeta)
+
             Section {
                 NavigationLink {
                     EntrenarView(plan: rec.plan)
@@ -240,6 +271,13 @@ struct DeporteView: View {
                                     .font(.caption)
                                     .foregroundStyle(Tema.tenue)
                                     .lineLimit(2)
+                                let cambios = Entrenador.cambios(en: p, con: eq)
+                                if cambios > 0 {
+                                    Label("\(cambios) \(cambios == 1 ? "ejercicio adaptado" : "ejercicios adaptados") a tu equipo",
+                                          systemImage: "arrow.triangle.swap")
+                                        .font(.caption2.weight(.semibold))
+                                        .foregroundStyle(.orange)
+                                }
                             }
                         }
                     }
@@ -256,12 +294,12 @@ struct DeporteView: View {
                         }
                     }
                 }
-                Toggle("Solo sin equipo", isOn: $sinEquipo)
+                Toggle("Solo lo que puedo hacer aquí", isOn: $soloPuedo).tint(Tema.dorado)
                 ForEach(filtrados) { e in
                     NavigationLink {
                         EjercicioView(ejercicio: e)
                     } label: {
-                        FilaEjercicio(ejercicio: e)
+                        FilaEjercicio(ejercicio: e, disponible: e.disponible(con: eq))
                     }
                 }
             } header: {
@@ -290,6 +328,8 @@ struct DeporteView: View {
 
 struct FilaEjercicio: View {
     let ejercicio: Ejercicio
+    var disponible: Bool = true
+    var enVezDe: String? = nil
 
     var body: some View {
         HStack(spacing: 12) {
@@ -301,6 +341,15 @@ struct FilaEjercicio: View {
                 Text("\(ejercicio.grupo.nombre) · \(ejercicio.equipo) · \(ejercicio.textoNivel)")
                     .font(.caption)
                     .foregroundStyle(Tema.tenue)
+                if let enVezDe {
+                    Label("En vez de \(enVezDe)", systemImage: "arrow.triangle.swap")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.orange)
+                } else if !disponible {
+                    Label("Te falta: \(ejercicio.equipo)", systemImage: "xmark.circle")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.orange)
+                }
             }
         }
     }
@@ -357,6 +406,27 @@ struct EjercicioView: View {
                         .font(.subheadline)
                 }
 
+                let eq = Equipamiento.disponibles()
+                if !ejercicio.disponible(con: eq) {
+                    TituloSeccion(texto: "Sin \(ejercicio.equipo.lowercased())? Haz esto")
+                    Tarjeta {
+                        VStack(alignment: .leading, spacing: 10) {
+                            ForEach(Entrenador.alternativas(para: ejercicio, con: eq).prefix(4)) { alt in
+                                NavigationLink {
+                                    EjercicioView(ejercicio: alt)
+                                } label: {
+                                    HStack {
+                                        FilaEjercicio(ejercicio: alt)
+                                        Spacer()
+                                        Image(systemName: "chevron.right").foregroundStyle(Tema.tenue)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
+
                 if let url = ejercicio.urlVideo {
                     Link(destination: url) {
                         Label("Ver videos de la técnica", systemImage: "play.rectangle.fill")
@@ -391,6 +461,23 @@ struct EntrenarView: View {
     @State private var descansoHasta: Date?
     @State private var guardando = false
     @State private var terminado = false
+    /// Cambios elegidos a mano: id del ítem → nombre del ejercicio.
+    @State private var cambios: [String: String] = [:]
+    @AppStorage(Equipamiento.claveLugar) private var lugar = "casa"
+    @AppStorage(Equipamiento.claveMio) private var mio = Equipamiento.porDefecto
+
+    private var equipo: Set<String> { Equipamiento.disponibles(lugar: lugar, mio: mio) }
+
+    /// Ejercicio que toca para el ítem: el elegido a mano, el original si lo puedes hacer, o un reemplazo.
+    private func resolver(_ item: ItemPlan) -> Ejercicio? {
+        if let n = cambios[item.id], let e = Ejercicio.buscar(n) { return e }
+        guard let original = Ejercicio.buscar(item.ejercicio) else { return nil }
+        if original.disponible(con: equipo) { return original }
+        let enPlan = Set(plan.items.map(\.ejercicio))
+        return Entrenador.alternativa(para: original, con: equipo, evitando: enPlan) ?? original
+    }
+
+    private var gruposHechos: Set<GrupoMuscular> { Set(plan.items.compactMap { resolver($0)?.grupo }) }
 
     private var totalSeries: Int { plan.items.reduce(0) { $0 + $1.series } }
     private var seriesHechas: Int { hechas.values.reduce(0, +) }
@@ -448,14 +535,15 @@ struct EntrenarView: View {
                 }
 
                 ForEach(plan.items) { item in
-                    if let e = Ejercicio.buscar(item.ejercicio) {
+                    if let e = resolver(item) {
                         Tarjeta {
                             VStack(alignment: .leading, spacing: 10) {
                                 NavigationLink {
                                     EjercicioView(ejercicio: e)
                                 } label: {
                                     HStack {
-                                        FilaEjercicio(ejercicio: e)
+                                        FilaEjercicio(ejercicio: e, disponible: e.disponible(con: equipo),
+                                                      enVezDe: e.nombre == item.ejercicio ? nil : item.ejercicio)
                                         Spacer()
                                         Image(systemName: "info.circle").foregroundStyle(Tema.tenue)
                                     }
@@ -463,6 +551,7 @@ struct EntrenarView: View {
                                 .buttonStyle(.plain)
                                 HStack(spacing: 8) {
                                     Text("\(item.series) × \(item.reps)").font(.subheadline.weight(.semibold))
+                                    menuCambiar(item, actual: e)
                                     Spacer()
                                     ForEach(0..<item.series, id: \.self) { i in
                                         let hecha = (hechas[item.id] ?? 0) > i
@@ -508,6 +597,32 @@ struct EntrenarView: View {
         }
     }
 
+    private func menuCambiar(_ item: ItemPlan, actual: Ejercicio) -> some View {
+        let original = Ejercicio.buscar(item.ejercicio)
+        let enPlan = Set(plan.items.map(\.ejercicio))
+        var opciones = Entrenador.alternativas(para: original ?? actual, con: equipo, evitando: enPlan)
+        if let original, original.disponible(con: equipo), original.nombre != actual.nombre {
+            opciones.insert(original, at: 0)
+        }
+        opciones = opciones.filter { $0.nombre != actual.nombre }
+        return Menu {
+            ForEach(Array(opciones.prefix(8))) { alt in
+                Button {
+                    cambios[item.id] = alt.nombre
+                } label: {
+                    Text(alt.nombre == item.ejercicio ? "\(alt.nombre) (original)" : "\(alt.nombre) · \(alt.equipo)")
+                }
+            }
+        } label: {
+            Label("Cambiar", systemImage: "arrow.triangle.swap")
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Color.white.opacity(0.08), in: Capsule())
+        }
+        .disabled(opciones.isEmpty)
+    }
+
     private func empezar() {
         inicio = Date()
         Task { @MainActor in
@@ -541,7 +656,7 @@ struct EntrenarView: View {
                                  latFin: fin?.coordinate.latitude, lonFin: fin?.coordinate.longitude,
                                  lugarFin: fin.map { Lugares.nombre(para: $0, en: lugares) } ?? "",
                                  en: context)
-            Entrenador.marcar(plan.grupos)
+            Entrenador.marcar(gruposHechos)
             guardando = false
             terminado = true
         }

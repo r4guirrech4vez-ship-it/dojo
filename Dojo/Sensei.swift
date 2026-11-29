@@ -157,6 +157,17 @@ enum Sensei {
             }
         }
 
+        // Hábitos aprendidos: lo que sueles hacer mañana, para dejarlo planificado hoy.
+        if let manana = cal.date(byAdding: .day, value: 1, to: hoy),
+           let h = Habitos.para(manana, tareas: d.tareas).first {
+            var c = Consejo(icono: "brain.head.profile", color: Color(red: 0.75, green: 0.55, blue: 1.0),
+                            titulo: "Mañana sueles: \(h.titulo)",
+                            texto: "\(h.explicacion) Anótala hoy y vale el 100%.",
+                            prioridad: hora >= 19 ? 85 : 40)
+            c.sugerencia = (h.titulo, h.area, h.dificultad)
+            lista.append(c)
+        }
+
         return lista.sorted { $0.prioridad > $1.prioridad }
     }
 
@@ -175,6 +186,7 @@ enum Sensei {
             return "\(c.nombre) \(Formato.duracion(m))"
         }.joined(separator: ", ")
         let pendientes = d.tareas.filter { !$0.isDone && !$0.anulada }.prefix(8).map { $0.title }.joined(separator: "; ")
+        let habitos = Habitos.aprender(d.tareas).prefix(8).map { "\($0.titulo) (\($0.textoDias), \($0.textoHora))" }.joined(separator: "; ")
         let vicios = d.vicios.filter { !$0.archivado }.map { "\($0.name): \($0.diasLimpio) días limpio, \($0.relapses) recaídas" }.joined(separator: "; ")
         return """
         Hora actual: \(Date().formatted(date: .complete, time: .shortened)).
@@ -183,6 +195,7 @@ enum Sensei {
         XP por área en 14 días: \(porArea).
         Tiempo registrado en 7 días: \(porCategoria).
         Tareas pendientes: \(pendientes.isEmpty ? "ninguna" : pendientes).
+        Hábitos que repite: \(habitos.isEmpty ? "aún sin datos" : habitos).
         Vicios que está dejando: \(vicios.isEmpty ? "ninguno" : vicios).
         """
     }

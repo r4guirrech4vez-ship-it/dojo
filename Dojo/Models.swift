@@ -180,6 +180,11 @@ final class TaskItem {
     var alarmaID: String = ""
     /// Si nació de una rutina: "<clave rutina>-<yyyyMMdd>" (evita duplicados).
     var rutinaClave: String = ""
+    // Prueba privada (sin foto): cronómetro + GPS al empezar y al terminar.
+    var pruebaInicio: Date?
+    var pruebaLat: Double?
+    var pruebaLon: Double?
+    var pruebaMinutos: Int = 0
 
     init(title: String,
          area: Area = .disciplina,

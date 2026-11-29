@@ -107,8 +107,11 @@ struct FilaTarea: View {
                     if tarea.anulada {
                         Text("Anulada: \(tarea.motivoAnulacion)").foregroundStyle(.red)
                     } else if tarea.isDone {
-                        Image(systemName: tarea.foto == nil ? "camera.metering.unknown" : "camera.fill")
-                            .foregroundStyle(tarea.foto == nil ? Color.orange : Color.green)
+                        Image(systemName: tarea.foto != nil ? "camera.fill" : (tarea.pruebaMinutos > 0 ? "lock.shield.fill" : "camera.metering.unknown"))
+                            .foregroundStyle(tarea.foto != nil || tarea.pruebaMinutos > 0 ? Color.green : Color.orange)
+                    } else if let inicio = tarea.pruebaInicio {
+                        Label { Text(inicio, style: .timer) } icon: { Image(systemName: "stopwatch.fill") }
+                            .foregroundStyle(.green)
                     } else if tarea.planificada() {
                         Label("Planificada", systemImage: "calendar.badge.checkmark").foregroundStyle(.green)
                     }

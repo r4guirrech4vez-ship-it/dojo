@@ -161,9 +161,11 @@ struct CompletarTareaView: View {
     @State private var foto: UIImage?
     @State private var mostrarCamara = false
     @State private var guardando = false
+    @State private var errorPrueba: String?
 
     private var camaraDisponible: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
     private var planificada: Bool { tarea.planificada() }
+    private var privadaPrimero: Bool { tarea.pruebaInicio != nil || PruebaPrivada.parece(tarea.title) }
 
     var body: some View {
         NavigationStack {
@@ -181,6 +183,8 @@ struct CompletarTareaView: View {
                                 .foregroundStyle(Tema.tenue)
                         }
                     }
+
+                    if privadaPrimero { seccionPrivada }
 
                     if let foto {
                         Image(uiImage: foto)
@@ -231,6 +235,8 @@ struct CompletarTareaView: View {
                     .buttonStyle(.plain)
                     .disabled(foto == nil || guardando)
 
+                    if !privadaPrimero { seccionPrivada }
+
                     Button {
                         completar(conFoto: false)
                     } label: {
@@ -261,6 +267,112 @@ struct CompletarTareaView: View {
                 CamaraView(alTomar: { foto = $0 }, alCerrar: { mostrarCamara = false })
                     .ignoresSafeArea()
             }
+            .alert("La prueba no se pudo validar", isPresented: Binding(get: { errorPrueba != nil }, set: { if !$0 { errorPrueba = nil } })) {
+                Button("Seguir con el cronómetro", role: .cancel) { errorPrueba = nil }
+                Button("Completar sin prueba (25%)") {
+                    errorPrueba = nil
+                    tarea.pruebaInicio = nil
+                    completar(conFoto: false)
+                }
+            } message: {
+                Text(errorPrueba ?? "")
+            }
+        }
+    }
+
+    private var seccionPrivada: some View {
+        Tarjeta {
+            VStack(alignment: .leading, spacing: 10) {
+                Label("Prueba privada, sin foto", systemImage: "lock.shield.fill")
+                    .font(.headline)
+                    .foregroundStyle(.green)
+                if let inicio = tarea.pruebaInicio {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("En curso").foregroundStyle(Tema.tenue)
+                        Spacer()
+                        Text(inicio, style: .timer)
+                            .font(.system(size: 34, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                    }
+                    Label(tarea.pruebaLat == nil ? "Buscando GPS de inicio…" : "GPS de inicio guardado",
+                          systemImage: tarea.pruebaLat == nil ? "location.slash.fill" : "location.fill")
+                        .font(.caption)
+                        .foregroundStyle(tarea.pruebaLat == nil ? Color.orange : Color.green)
+                    Button(action: terminarPrueba) {
+                        Text("Terminar y completar · +\(Game.xpTarea(tarea, conFoto: true)) XP")
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(Color.green.opacity(0.8), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(guardando)
+                    Button("Cancelar el cronómetro", role: .destructive) {
+                        tarea.pruebaInicio = nil
+                        tarea.pruebaLat = nil
+                        tarea.pruebaLon = nil
+                        try? context.save()
+                    }
+                    .font(.footnote)
+                } else {
+                    Text("Para tareas donde no corresponde una foto, como bañar a tu hija. Toca Empezar al partir y Terminar al final, en el mismo lugar. Dojo guarda la hora y el GPS de ambos momentos; si duró al menos \(PruebaPrivada.minimo) minutos y no te moviste del lugar, vale igual que una foto. Puedes cerrar esta pantalla mientras tanto.")
+                        .font(.footnote)
+                        .foregroundStyle(Tema.tenue)
+                    Button(action: empezarPrueba) {
+                        Label("Empezar ahora", systemImage: "stopwatch.fill")
+                            .font(.headline)
+                            .foregroundStyle(.black)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(Color.green, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(guardando)
+                }
+            }
+        }
+    }
+
+    private func empezarPrueba() {
+        tarea.pruebaInicio = Date()
+        tarea.pruebaLat = nil
+        tarea.pruebaLon = nil
+        try? context.save()
+        Task { @MainActor in
+            if let u = await Ubicador.shared.ubicacionActual() {
+                tarea.pruebaLat = u.coordinate.latitude
+                tarea.pruebaLon = u.coordinate.longitude
+                try? context.save()
+            }
+        }
+    }
+
+    private func terminarPrueba() {
+        guard let inicio = tarea.pruebaInicio else { return }
+        let minutos = Int(Date().timeIntervalSince(inicio) / 60)
+        if minutos < PruebaPrivada.minimo {
+            errorPrueba = "Lleva \(minutos) min. El mínimo para que cuente como comprobada es \(PruebaPrivada.minimo) min."
+            return
+        }
+        guardando = true
+        Task { @MainActor in
+            let fin = await Ubicador.shared.ubicacionActual()
+            guardando = false
+            guard let lat = tarea.pruebaLat, let lon = tarea.pruebaLon, let fin else {
+                errorPrueba = "Falta el GPS de inicio o de término. Revisa que Dojo tenga permiso de ubicación."
+                return
+            }
+            let distancia = fin.distance(from: CLLocation(latitude: lat, longitude: lon))
+            if distancia > PruebaPrivada.distanciaMaxima {
+                errorPrueba = "Terminaste a \(Int(distancia)) m de donde empezaste. Para que cuente, empieza y termina en el mismo lugar."
+                return
+            }
+            Game.completar(tarea, latitud: fin.coordinate.latitude, longitud: fin.coordinate.longitude,
+                           lugar: Lugares.nombre(para: fin, en: lugares), minutosPrueba: minutos, en: context)
+            tarea.pruebaInicio = nil
+            try? context.save()
+            dismiss()
         }
     }
 
@@ -294,6 +406,12 @@ struct DetalleTareaView: View {
                             .resizable()
                             .scaledToFit()
                             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    } else if tarea.pruebaMinutos > 0 {
+                        Tarjeta {
+                            Label("Prueba privada: \(tarea.pruebaMinutos) min cronometrados, con GPS al empezar y al terminar en el mismo lugar.",
+                                  systemImage: "lock.shield.fill")
+                                .foregroundStyle(.green)
+                        }
                     } else {
                         Tarjeta {
                             Label("Sin foto de evidencia", systemImage: "camera.metering.unknown")
@@ -421,5 +539,20 @@ struct LugaresView: View {
             }
             buscando = false
         }
+    }
+}
+
+
+/// Reglas de la prueba privada (para tareas donde una foto no corresponde).
+enum PruebaPrivada {
+    static let minimo = 5
+    static let distanciaMaxima: Double = 200
+
+    private static let claves = ["banar", "bana", "ducha", "hija", "hijo", "guagua", "bebe", "unas", "secar", "panal", "mudar",
+                                 "vestir", "acostar", "dormir", "intimo", "medico", "terapia", "psicologo"]
+
+    static func parece(_ titulo: String) -> Bool {
+        let p = Sugerencias.normalizar(titulo).split(whereSeparator: { !$0.isLetter }).map(String.init)
+        return p.contains { w in claves.contains { w.hasPrefix($0) } }
     }
 }

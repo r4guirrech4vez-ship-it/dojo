@@ -4,6 +4,7 @@ import SwiftData
 struct TareasView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \TaskItem.createdAt, order: .reverse) private var tareas: [TaskItem]
+    @Query private var rutinas: [Rutina]
     @State private var mostrarNueva = false
     @State private var tareaACompletar: TaskItem?
     @State private var tareaDetalle: TaskItem?
@@ -29,6 +30,8 @@ struct TareasView: View {
     var body: some View {
         NavigationStack {
             List {
+                SeccionHabitos(tareas: tareas, rutinas: rutinas)
+
                 Section {
                     if pendientes.isEmpty {
                         Text("Nada pendiente.").foregroundStyle(Tema.tenue)
@@ -44,7 +47,7 @@ struct TareasView: View {
                 } header: {
                     Text("Pendientes")
                 } footer: {
-                    Text("Con foto: planificada el día anterior 100%, creada el mismo día 50%. Sin foto: 25%. Nada se borra: desliza para anular.")
+                    Text("Con foto o con prueba privada (cronómetro + GPS): planificada el día anterior 100%, creada el mismo día 50%. Sin prueba: 25%. Nada se borra: desliza para anular.")
                 }
                 .listRowBackground(Tema.tarjeta)
 

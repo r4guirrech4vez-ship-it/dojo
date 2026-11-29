@@ -26,6 +26,20 @@ struct PerfilView: View {
                     }
                     .buttonStyle(.plain)
 
+                    NavigationLink {
+                        RespaldoView()
+                    } label: {
+                        Tarjeta {
+                            HStack {
+                                Label("Respaldo (automático diario)", systemImage: "externaldrive.fill.badge.icloud")
+                                    .foregroundStyle(.white)
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(Tema.tenue)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+
                     TituloSeccion(texto: "Tu perfil de disciplina")
                     Tarjeta {
                         RadarAtributos(eventos: eventos)

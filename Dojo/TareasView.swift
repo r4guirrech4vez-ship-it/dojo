@@ -142,6 +142,9 @@ struct NuevaTareaView: View {
     @State private var conFecha = false
     @State private var fecha = Date().addingTimeInterval(3600)
     @State private var aviso: TipoAviso = .insistente
+    @State private var areaManual = false
+    @State private var areaDetectada = false
+    @Query(sort: \TaskItem.createdAt, order: .reverse) private var anteriores: [TaskItem]
 
     private var tituloLimpio: String {
         titulo.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -150,13 +153,29 @@ struct NuevaTareaView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Tarea") {
+                Section {
                     TextField("¿Qué tienes que hacer?", text: $titulo)
-                    Picker("Área", selection: $area) {
+                    Picker("Área", selection: Binding(get: { area }, set: { area = $0; areaManual = true })) {
                         ForEach(Area.allCases) { a in
                             Label(a.nombre, systemImage: a.icono).tag(a)
                         }
                     }
+                } header: {
+                    Text("Tarea")
+                } footer: {
+                    if areaDetectada && !areaManual {
+                        Text("Área elegida sola según lo que escribiste. Puedes cambiarla.")
+                    }
+                }
+
+                ListaSugerencias(
+                    sugerencias: Sugerencias.para(texto: titulo, area: areaManual ? area : nil, tareas: anteriores),
+                    titulo: tituloLimpio.isEmpty ? "Tareas de \(area.nombre)" : "¿Es alguna de estas?"
+                ) { s in
+                    titulo = s.titulo
+                    area = s.area
+                    dificultad = s.dificultad
+                    areaManual = true
                 }
 
                 Section {
@@ -191,6 +210,12 @@ struct NuevaTareaView: View {
                 }
             }
             .navigationTitle("Nueva tarea")
+            .onChange(of: titulo) { _, nuevo in
+                guard !areaManual, let r = Sugerencias.areaProbable(para: nuevo, tareas: anteriores) else { return }
+                area = r.0
+                if let d = r.1 { dificultad = d }
+                areaDetectada = true
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -52,10 +52,11 @@ struct ViciosView: View {
                     if !nombre.isEmpty {
                         context.insert(Vice(name: nombre))
                         try? context.save()
+                        Libertad.programarRecordatorios(vicios)
                     }
                 }
             } message: {
-                Text("¿Qué quieres dejar?")
+                Text("¿Qué quieres dejar? Después toca \"Mi plan\" para escribir tu por qué.")
             }
             .confirmationDialog(
                 "¿Registrar recaída?",
@@ -83,9 +84,11 @@ struct TarjetaVicio: View {
     let vicio: Vice
     let alRecaer: () -> Void
     let alBorrar: () -> Void
+    @State private var sos = false
 
     var body: some View {
         Tarjeta {
+          VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 16) {
                 VStack(spacing: 0) {
                     Text("\(vicio.diasLimpio)")
@@ -114,6 +117,39 @@ struct TarjetaVicio: View {
                     Image(systemName: "ellipsis").foregroundStyle(Tema.tenue).padding(8)
                 }
             }
+            if !vicio.porQue.isEmpty {
+                Label("Por \(vicio.porQue)", systemImage: "heart.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color(red: 1.0, green: 0.45, blue: 0.5))
+            }
+            HStack(spacing: 10) {
+                Button {
+                    sos = true
+                } label: {
+                    Label("Tengo ganas", systemImage: "lifepreserver.fill")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(Color.red.opacity(0.8), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                NavigationLink {
+                    DetalleVicioView(vicio: vicio)
+                } label: {
+                    Label("Mi plan", systemImage: "list.bullet.clipboard")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(Color.white.opacity(0.12), in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+          }
+        }
+        .fullScreenCover(isPresented: $sos) {
+            TengoGanasView(vicio: vicio)
         }
     }
 }

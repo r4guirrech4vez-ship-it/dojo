@@ -252,6 +252,16 @@ final class Vice {
     var lastAwarded: Date
     var createdAt: Date
     var archivado: Bool = false
+    // Plan para dejarlo
+    var porQue: String = ""
+    @Attribute(.externalStorage) var fotoMotivo: Data?
+    var disparadores: String = ""
+    var planB: String = ""
+    var ahorroDiario: Int = 0
+    var recordatorioActivo: Bool = true
+    var horaRecordatorio: Int = 8
+    var minutoRecordatorio: Int = 0
+    var ganasResistidas: Int = 0
 
     init(name: String) {
         self.name = name

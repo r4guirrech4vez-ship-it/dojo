@@ -160,7 +160,12 @@ struct TarjetaCinturon: View {
     var body: some View {
         Tarjeta {
             VStack(alignment: .leading, spacing: 14) {
-                CinturonView(rango: rango, alto: 44, brilla: true)
+                ZStack {
+                    Brasas(color: rango.cinturon.aura, cantidad: 22, velocidad: 0.8)
+                        .frame(height: 90)
+                        .offset(y: -18)
+                    CinturonView(rango: rango, alto: 44, brilla: true)
+                }
 
                 if let sig = siguiente {
                     HStack {

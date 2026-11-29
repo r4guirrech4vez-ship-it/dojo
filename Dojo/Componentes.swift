@@ -51,55 +51,6 @@ struct BarraProgreso: View {
     }
 }
 
-/// Dibujo del cinturón con sus grados.
-struct CinturonView: View {
-    let rango: Rango
-    var alto: CGFloat = 34
-    var brilla: Bool = false
-
-    @State private var barrido = false
-
-    var body: some View {
-        HStack(spacing: 0) {
-            Rectangle().fill(rango.cinturon.color)
-            HStack(spacing: 6) {
-                ForEach(0..<rango.grados, id: \.self) { _ in
-                    Rectangle().fill(Color.white).frame(width: 6)
-                }
-            }
-            .padding(.horizontal, 10)
-            .frame(width: 78, alignment: .trailing)
-            .frame(maxHeight: .infinity)
-            .background(rango.cinturon.barra)
-            Rectangle().fill(rango.cinturon.color).frame(width: 20)
-        }
-        .frame(height: alto)
-        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-        .overlay(
-            GeometryReader { geo in
-                LinearGradient(colors: [Color.clear, Color.white.opacity(0.55), Color.clear],
-                               startPoint: .leading, endPoint: .trailing)
-                    .frame(width: 70)
-                    .offset(x: barrido ? geo.size.width + 70 : -140)
-                    .opacity(brilla ? 1 : 0)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-            .allowsHitTesting(false)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .stroke(Color.white.opacity(0.18), lineWidth: 1)
-        )
-        .shadow(color: rango.cinturon.color.opacity(brilla ? 0.45 : 0), radius: 14, y: 4)
-        .onAppear {
-            guard brilla else { return }
-            withAnimation(.linear(duration: 2.8).repeatForever(autoreverses: false)) {
-                barrido = true
-            }
-        }
-    }
-}
-
 struct Requisito: View {
     let titulo: String
     let detalle: String

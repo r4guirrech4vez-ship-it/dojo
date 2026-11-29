@@ -4,6 +4,7 @@ import SwiftData
 struct PerfilView: View {
     @Query(sort: \XPEvent.date, order: .reverse) private var eventos: [XPEvent]
     @AppStorage("rango") private var rangoGuardado: Int = 0
+    @State private var ceremonia: Rango?
 
     private var recientes: [XPEvent] { Array(eventos.prefix(25)) }
 
@@ -35,11 +36,17 @@ struct PerfilView: View {
                         }
                     }
 
-                    TituloSeccion(texto: "El camino")
+                    TituloSeccion(texto: "El camino · toca un cinturón para ver su ceremonia")
                     Tarjeta {
                         VStack(spacing: 12) {
                             ForEach(Cinturon.allCases, id: \.rawValue) { cinturon in
-                                FilaCamino(cinturon: cinturon, rangoActual: rangoGuardado)
+                                Button {
+                                    ceremonia = Rango(indice: cinturon.rawValue * 5)
+                                } label: {
+                                    FilaCamino(cinturon: cinturon, rangoActual: rangoGuardado)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
                             }
                         }
                     }
@@ -63,6 +70,9 @@ struct PerfilView: View {
             }
             .background(FondoAnimado())
             .navigationTitle("Perfil")
+        }
+        .fullScreenCover(item: $ceremonia) { r in
+            AscensoView(rango: r, vistaPrevia: true)
         }
     }
 }
@@ -101,7 +111,7 @@ struct FilaCamino: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            CinturonView(rango: Rango(indice: cinturon.rawValue * 5), alto: 20)
+            CinturonView(rango: Rango(indice: cinturon.rawValue * 5), alto: 20, brilla: rangoActual / 5 == cinturon.rawValue)
                 .frame(width: 120)
                 .opacity(alcanzado ? 1 : 0.45)
             VStack(alignment: .leading, spacing: 1) {

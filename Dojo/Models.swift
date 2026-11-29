@@ -176,6 +176,8 @@ final class TaskItem {
     // Bitácora: nada se borra, se anula
     var anulada: Bool = false
     var motivoAnulacion: String = ""
+    /// Id de la alarma de AlarmKit (vacío si no tiene).
+    var alarmaID: String = ""
 
     init(title: String,
          area: Area = .disciplina,

@@ -27,6 +27,20 @@ struct PerfilView: View {
                     .buttonStyle(.plain)
 
                     NavigationLink {
+                        AvisosView()
+                    } label: {
+                        Tarjeta {
+                            HStack {
+                                Label("Avisos y alarmas", systemImage: "alarm.waves.left.and.right.fill")
+                                    .foregroundStyle(.white)
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(Tema.tenue)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+
+                    NavigationLink {
                         RespaldoView()
                     } label: {
                         Tarjeta {

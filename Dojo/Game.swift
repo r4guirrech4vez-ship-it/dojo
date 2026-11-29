@@ -233,6 +233,7 @@ enum Game {
         tarea.lugar = lugar
         tarea.xpOtorgada = xp
         Notifier.cancel(id: tarea.notificationID)
+        if !tarea.alarmaID.isEmpty { Alarmas.cancelar(tarea.alarmaID) }
         context.insert(XPEvent(amount: xp, area: tarea.area, reason: "Tarea: \(tarea.title) (\(detalle))",
                                date: ahora, evidencia: foto == nil ? .sin : .comprobada))
         try? context.save()
@@ -272,6 +273,7 @@ enum Game {
         tarea.anulada = true
         tarea.motivoAnulacion = texto
         Notifier.cancel(id: tarea.notificationID)
+        if !tarea.alarmaID.isEmpty { Alarmas.cancelar(tarea.alarmaID) }
         if tarea.isDone && tarea.xpOtorgada != 0 {
             context.insert(XPEvent(amount: -tarea.xpOtorgada, area: tarea.area,
                                    reason: "Anulación de tarea: \(tarea.title) · \(texto)",
@@ -340,6 +342,13 @@ enum Game {
         }
         defaults.set(hoy.timeIntervalSince1970, forKey: "cierreHasta")
         try? context.save()
+    }
+
+    /// XP neta de hoy (para los avisos).
+    @MainActor
+    static func xpDeHoy(en context: ModelContext) -> Int {
+        let eventos = (try? context.fetch(FetchDescriptor<XPEvent>())) ?? []
+        return eventos.filter { Calendar.current.isDateInToday($0.date) }.reduce(0) { $0 + $1.amount }
     }
 
     /// Minutos registrados (no anulados) en el día de `fecha`.

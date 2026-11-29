@@ -7,20 +7,75 @@ enum Notifier {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
     }
 
+    /// Aviso insistente: a la hora, y se repite a los 10 y 20 minutos hasta que se complete o anule.
     static func programar(id: String, titulo: String, cuerpo: String, fecha: Date) {
-        guard fecha > Date() else { return }
-        let content = UNMutableNotificationContent()
-        content.title = titulo
-        content.body = cuerpo
-        content.sound = .default
-        let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: fecha)
-        let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
-        let request = UNNotificationRequest(identifier: id, content: content, trigger: trigger)
-        UNUserNotificationCenter.current().add(request)
+        let repeticiones: [(sufijo: String, minutos: Int, titulo: String)] = [
+            ("", 0, titulo),
+            ("-r1", 10, "Sigue pendiente"),
+            ("-r2", 20, "Última llamada: complétala o pierdes la XP")
+        ]
+        for r in repeticiones {
+            let cuando = fecha.addingTimeInterval(Double(r.minutos) * 60)
+            guard cuando > Date() else { continue }
+            let content = UNMutableNotificationContent()
+            content.title = r.titulo
+            content.body = cuerpo
+            content.sound = .default
+            content.interruptionLevel = .timeSensitive
+            let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: cuando)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id + r.sufijo, content: content, trigger: trigger))
+        }
     }
 
     static func cancelar(id: String) {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id])
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id, id + "-r1", id + "-r2"])
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [id, id + "-r1", id + "-r2"])
+    }
+
+    // MARK: Avisos de "vas perdiendo el día"
+
+    static var avisosPeligro: Bool {
+        get { UserDefaults.standard.object(forKey: "avisosPeligro") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "avisosPeligro") }
+    }
+
+    /// Programa para los próximos 7 días avisos a las 18:00 y 20:30 si el día no está cumplido.
+    /// Para hoy, solo si todavía no llegas a la meta.
+    static func programarPeligro(xpHoy: Int) {
+        let centro = UNUserNotificationCenter.current()
+        let cal = Calendar.current
+        let hoy = cal.startOfDay(for: Date())
+        var ids: [String] = []
+        for d in 0..<8 {
+            for h in [(18, 0), (20, 30)] {
+                ids.append("peligro-\(d)-\(h.0)")
+            }
+        }
+        centro.removePendingNotificationRequests(withIdentifiers: ids)
+        guard avisosPeligro else { return }
+        for d in 0..<7 {
+            if d == 0 && xpHoy >= Game.metaDiaria { continue }
+            guard let dia = cal.date(byAdding: .day, value: d, to: hoy) else { continue }
+            for (hora, minuto) in [(18, 0), (20, 30)] {
+                guard let cuando = cal.date(bySettingHour: hora, minute: minuto, second: 0, of: dia), cuando > Date() else { continue }
+                let content = UNMutableNotificationContent()
+                if hora == 18 {
+                    content.title = "Vas perdiendo el día"
+                    content.body = d == 0
+                        ? "Llevas \(xpHoy) de \(Game.metaDiaria) XP. Te quedan horas para cumplir y no cortar la racha."
+                        : "Si no llegas a \(Game.metaDiaria) XP hoy, se corta tu racha. Abre Dojo y revisa qué te falta."
+                } else {
+                    content.title = "Última oportunidad de hoy"
+                    content.body = "Tu racha y tu consistencia dependen de lo que hagas antes de dormir."
+                }
+                content.sound = .default
+                content.interruptionLevel = .timeSensitive
+                let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: cuando)
+                let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+                centro.add(UNNotificationRequest(identifier: "peligro-\(d)-\(hora)", content: content, trigger: trigger))
+            }
+        }
     }
 
     static func cancel(id: String) { cancelar(id: id) }

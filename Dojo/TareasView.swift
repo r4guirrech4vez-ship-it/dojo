@@ -132,7 +132,7 @@ struct NuevaTareaView: View {
     @State private var dificultad: Dificultad = .media
     @State private var conFecha = false
     @State private var fecha = Date().addingTimeInterval(3600)
-    @State private var recordar = true
+    @State private var aviso: TipoAviso = .insistente
 
     private var tituloLimpio: String {
         titulo.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -163,11 +163,21 @@ struct NuevaTareaView: View {
                     Text("Hasta \(dificultad.xp) XP. Creada hoy para hoy vale la mitad: planifica el día anterior. Sé honesto: inflar la dificultad es hacerte trampa a ti mismo.")
                 }
 
-                Section("Cuándo") {
+                Section {
                     Toggle("Con fecha y hora", isOn: $conFecha)
                     if conFecha {
                         DatePicker("Fecha", selection: $fecha)
-                        Toggle("Avisarme", isOn: $recordar)
+                        Picker("Aviso", selection: $aviso) {
+                            ForEach(TipoAviso.allCases) { t in
+                                Text(t.nombre).tag(t)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Cuándo")
+                } footer: {
+                    if conFecha {
+                        Text(aviso.detalle)
                     }
                 }
             }
@@ -191,13 +201,47 @@ struct NuevaTareaView: View {
             area: area,
             dificultad: dificultad,
             dueDate: conFecha ? fecha : nil,
-            remind: conFecha && recordar
+            remind: conFecha && aviso != .ninguno
         )
         context.insert(tarea)
         try? context.save()
         if tarea.remind {
             Notifier.programar(id: tarea.notificationID, titulo: "Tarea pendiente", cuerpo: tarea.title, fecha: fecha)
         }
+        if conFecha && aviso == .alarma {
+            let titulo = tarea.title
+            let cuando = fecha
+            Task { @MainActor in
+                if let id = await Alarmas.programar(titulo: titulo, fecha: cuando) {
+                    tarea.alarmaID = id
+                    try? context.save()
+                }
+            }
+        }
         dismiss()
+    }
+}
+
+enum TipoAviso: String, CaseIterable, Identifiable {
+    case ninguno, insistente, alarma
+
+    var id: String { rawValue }
+
+    var nombre: String {
+        switch self {
+        case .ninguno: return "Ninguno"
+        case .insistente: return "Aviso insistente"
+        case .alarma: return "Alarma"
+        }
+    }
+
+    var detalle: String {
+        switch self {
+        case .ninguno: return "Sin aviso."
+        case .insistente: return "Avisa a la hora y se repite a los 10 y 20 minutos hasta que la completes."
+        case .alarma: return Alarmas.disponibles
+            ? "Suena como alarma a pantalla completa aunque el teléfono esté en silencio. Además recibes el aviso insistente."
+            : "Las alarmas necesitan iOS 26. Recibirás el aviso insistente."
+        }
     }
 }

@@ -46,10 +46,12 @@ struct ContentView: View {
             Game.cierreDiario(en: context)
             Game.premiarDiasLimpios(vicios, en: context)
             Respaldo.automatico(context)
+            Notifier.programarPeligro(xpHoy: Game.xpDeHoy(en: context))
         }
         .onChange(of: scenePhase) { _, nueva in
             if nueva == .background {
                 Respaldo.automatico(context)
+                Notifier.programarPeligro(xpHoy: Game.xpDeHoy(en: context))
                 Candado.shared.bloquear()
                 vieneDeFondo = true
             }

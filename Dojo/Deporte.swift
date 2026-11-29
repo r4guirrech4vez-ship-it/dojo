@@ -138,6 +138,13 @@ struct PlanEntreno: Identifiable, Hashable {
             ItemPlan(ejercicio: "Estiramiento del psoas", series: 2, reps: "30 s por lado"),
             ItemPlan(ejercicio: "Mariposa", series: 2, reps: "45 s"),
             ItemPlan(ejercicio: "Sentadilla profunda sostenida", series: 2, reps: "1 min")]),
+        PlanEntreno(nombre: "Boxeo con la consola", descripcion: "Juego de boxeo más trabajo de cuerpo: cardio de verdad en el living.", minutos: 40, icono: "gamecontroller.fill", items: [
+            ItemPlan(ejercicio: "Rotación torácica", series: 1, reps: "8 por lado"),
+            ItemPlan(ejercicio: "Jumping jacks", series: 2, reps: "40 s"),
+            ItemPlan(ejercicio: "Boxeo en consola", series: 2, reps: "12 min"),
+            ItemPlan(ejercicio: "Sprawl", series: 3, reps: "10"),
+            ItemPlan(ejercicio: "Plancha", series: 3, reps: "40 s"),
+            ItemPlan(ejercicio: "Estiramiento de hombros con palo", series: 1, reps: "1 min")]),
         PlanEntreno(nombre: "Tren superior en el gimnasio", descripcion: "Empuje y tracción con pesas.", minutos: 55, icono: "dumbbell.fill", items: [
             ItemPlan(ejercicio: "Press de banca con barra", series: 4, reps: "6-8"),
             ItemPlan(ejercicio: "Remo con barra", series: 4, reps: "8"),

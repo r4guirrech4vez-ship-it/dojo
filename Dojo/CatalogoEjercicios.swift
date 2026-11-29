@@ -315,5 +315,17 @@ enum CatalogoEjercicios {
         Ejercicio(nombre: "Dominada australiana", grupo: .calistenia, equipo: "Sin equipo", nivel: 1,
                   pasos: ["Bajo una barra baja o una mesa firme, cuerpo recto.", "Tira el pecho a la barra.", "Baja controlado."],
                   consejo: "Para aprender a tirar con la espalda."),
+        Ejercicio(nombre: "Boxeo en consola", grupo: .cardio, equipo: "Consola", nivel: 1,
+                  pasos: ["Despeja 2 metros a tu alrededor y ponte zapatillas.", "Elige una sesión de 15 a 30 minutos en el juego de boxeo.", "Guardia arriba, rodillas suaves y pies en movimiento todo el rato.", "Golpea girando la cadera, no solo con el brazo, y vuelve siempre a la guardia."],
+                  consejo: "Correa del control bien puesta. Si el juego tiene nivel de intensidad, súbelo hasta que te cueste hablar."),
+        Ejercicio(nombre: "Juego de fitness en consola", grupo: .cardio, equipo: "Consola", nivel: 1,
+                  pasos: ["Configura tu peso y edad en el juego para que mida bien.", "Haz una sesión completa de 20 a 30 minutos.", "Respeta la técnica que pide el juego aunque vaya más lento."],
+                  consejo: "Los juegos de aventura con ejercicios cuentan: lo que importa es moverse sin parar."),
+        Ejercicio(nombre: "Juego de baile en consola", grupo: .cardio, equipo: "Consola", nivel: 1,
+                  pasos: ["Elige 5 a 8 canciones seguidas.", "Mueve todo el cuerpo, no solo la mano del control.", "Toma agua entre canciones si lo necesitas."],
+                  consejo: "Bueno para jugar con tus hijos: entrenas y compartes al mismo tiempo."),
+        Ejercicio(nombre: "Deportes en consola (tenis, bolos, esgrima)", grupo: .cardio, equipo: "Consola", nivel: 1,
+                  pasos: ["Juega de pie, nunca sentado.", "Haz el movimiento completo como en el deporte real.", "Cambia de brazo cada partido para no cargar un solo lado."],
+                  consejo: "Es cardio suave: súmale una serie de sentadillas entre partidos."),
     ]
 }

@@ -8,7 +8,7 @@ enum Equipamiento {
 
     /// Todo lo que usa la biblioteca (menos "Sin equipo").
     static let todos: [String] = ["Tatami", "Mancuernas", "Kettlebell", "Barra", "Barra fija", "Paralelas",
-                                  "Banda", "Cuerda", "Rueda", "Bicicleta", "Máquina", "Piscina"]
+                                  "Banda", "Cuerda", "Rueda", "Bicicleta", "Máquina", "Piscina", "Consola"]
 
     static func icono(_ e: String) -> String {
         switch e {
@@ -21,6 +21,7 @@ enum Equipamiento {
         case "Bicicleta": return "bicycle"
         case "Máquina": return "gearshape.2.fill"
         case "Piscina": return "figure.pool.swim"
+        case "Consola": return "gamecontroller.fill"
         default: return "questionmark.circle"
         }
     }
@@ -32,6 +33,7 @@ enum Equipamiento {
         case "Barra fija": return "Barra de dominadas en una puerta o en una plaza."
         case "Paralelas": return "Dos sillas firmes también sirven."
         case "Máquina": return "Poleas, prensa, remo: casi solo en gimnasio."
+        case "Consola": return "Juegos activos: boxeo, fitness, baile, deportes."
         default: return ""
         }
     }
@@ -105,7 +107,11 @@ extension Entrenador {
         "Remo ergómetro": ["Burpees", "Escaladores"],
         "Natación": ["Trote", "Burpees"],
         "Muscle up asistido": ["Flexiones explosivas", "Remo invertido"],
-        "L-sit": ["Hollow hold", "Elevación de piernas"]
+        "L-sit": ["Hollow hold", "Elevación de piernas"],
+        "Boxeo en consola": ["Shadow boxing", "Burpees"],
+        "Juego de fitness en consola": ["Burpees", "Jumping jacks"],
+        "Juego de baile en consola": ["Jumping jacks", "Rodillas arriba"],
+        "Deportes en consola (tenis, bolos, esgrima)": ["Jumping jacks", "Shadow boxing"]
     ]
 
     /// Opciones que sí puedes hacer en vez de `e`, de mejor a peor.

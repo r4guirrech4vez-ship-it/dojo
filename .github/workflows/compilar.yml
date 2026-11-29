@@ -1,0 +1,33 @@
+name: Dojo iOS
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+jobs:
+  ipa-gratis:
+    name: IPA sin firmar (para Sideloadly, gratis)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version de Xcode
+        run: xcodebuild -version
+      - name: Compilar sin firma
+        run: |
+          xcodebuild -project Dojo.xcodeproj -target Dojo -configuration Release -sdk iphoneos \
+            SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build.log | xcbeautify --quiet \
+            || { echo '--- Errores ---'; grep -E ' error: ' build.log | sort -u | head -100; exit 1; }
+      - name: Empaquetar IPA
+        run: |
+          APP=build/Release-iphoneos/Dojo.app
+          test -f "$APP/Dojo" || { echo 'Falta el ejecutable'; exit 1; }
+          ls "$APP"
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -qry Dojo-sin-firmar.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dojo-ipa
+          path: Dojo-sin-firmar.ipa
+          retention-days: 30

@@ -1,0 +1,449 @@
+import SwiftUI
+import SwiftData
+import Charts
+
+// MARK: - Fondo con luces en movimiento
+
+struct FondoAnimado: View {
+    var color: Color = Tema.dorado
+    @State private var mover = false
+
+    var body: some View {
+        ZStack {
+            Tema.fondo
+            Circle()
+                .fill(color.opacity(0.26))
+                .frame(width: 340, height: 340)
+                .blur(radius: 100)
+                .offset(x: mover ? 130 : -130, y: mover ? -300 : -200)
+            Circle()
+                .fill(Color(red: 0.28, green: 0.36, blue: 0.98).opacity(0.28))
+                .frame(width: 380, height: 380)
+                .blur(radius: 120)
+                .offset(x: mover ? -150 : 110, y: mover ? 300 : 210)
+            Circle()
+                .fill(Color(red: 0.70, green: 0.30, blue: 0.95).opacity(0.14))
+                .frame(width: 260, height: 260)
+                .blur(radius: 100)
+                .offset(x: mover ? 90 : -60, y: mover ? 40 : -40)
+        }
+        .ignoresSafeArea()
+        .onAppear {
+            withAnimation(.easeInOut(duration: 10).repeatForever(autoreverses: true)) {
+                mover = true
+            }
+        }
+    }
+}
+
+// MARK: - Anillo grande de XP del día
+
+struct AnilloXP: View {
+    let xpHoy: Int
+    var tamano: CGFloat = 190
+
+    private var avance: Double {
+        min(1, Double(max(0, xpHoy)) / Double(Game.metaDiaria))
+    }
+
+    private var cumplido: Bool { xpHoy >= Game.metaDiaria }
+
+    private var colores: [Color] {
+        cumplido
+            ? [Color(red: 0.30, green: 0.85, blue: 0.60), Color(red: 0.55, green: 0.95, blue: 0.45), Color(red: 0.30, green: 0.85, blue: 0.60)]
+            : [Color(red: 1.0, green: 0.55, blue: 0.20), Tema.dorado, Color(red: 1.0, green: 0.90, blue: 0.55)]
+    }
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(Color.white.opacity(0.08), lineWidth: 18)
+            Circle()
+                .trim(from: 0, to: CGFloat(max(0.004, avance)))
+                .stroke(
+                    AngularGradient(colors: colores, center: .center),
+                    style: StrokeStyle(lineWidth: 18, lineCap: .round)
+                )
+                .rotationEffect(.degrees(-90))
+                .shadow(color: (cumplido ? Color.green : Tema.dorado).opacity(0.65), radius: 14)
+                .animation(.spring(response: 0.8, dampingFraction: 0.7), value: avance)
+            VStack(spacing: 0) {
+                Text("\(xpHoy)")
+                    .font(.system(size: 54, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .animation(.snappy, value: xpHoy)
+                Text(cumplido ? "día cumplido" : "de \(Game.metaDiaria) XP hoy")
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(cumplido ? Color.green : Tema.tenue)
+            }
+        }
+        .frame(width: tamano, height: tamano)
+    }
+}
+
+struct Dato: View {
+    let valor: String
+    let titulo: String
+    let icono: String
+    var color: Color = Tema.dorado
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Image(systemName: icono).font(.subheadline).foregroundStyle(color)
+            Text(valor)
+                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(titulo).font(.caption2).foregroundStyle(Tema.tenue)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(Color.white.opacity(0.10), lineWidth: 1)
+        )
+    }
+}
+
+// MARK: - Radar de atributos
+
+struct RadarShape: Shape {
+    var valores: [Double]
+
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let n = valores.count
+        guard n > 2 else { return p }
+        let centro = CGPoint(x: rect.midX, y: rect.midY)
+        let radio = Double(min(rect.width, rect.height)) / 2
+        for i in 0..<n {
+            let angulo = -Double.pi / 2 + 2 * Double.pi * Double(i) / Double(n)
+            let v = max(0.05, min(1, valores[i]))
+            let punto = CGPoint(x: Double(centro.x) + cos(angulo) * v * radio,
+                                y: Double(centro.y) + sin(angulo) * v * radio)
+            if i == 0 {
+                p.move(to: punto)
+            } else {
+                p.addLine(to: punto)
+            }
+        }
+        p.closeSubpath()
+        return p
+    }
+}
+
+struct RadarAtributos: View {
+    let eventos: [XPEvent]
+    private let lado: CGFloat = 210
+
+    private var niveles: [Int] {
+        Area.allCases.map { Game.nivel(xp: Game.xp(de: $0, en: eventos)) }
+    }
+
+    private var valores: [Double] {
+        let tope = Double(max(5, niveles.max() ?? 5))
+        return niveles.map { Double($0) / tope }
+    }
+
+    private func posicion(_ i: Int, factor: Double) -> CGPoint {
+        let n = Double(Area.allCases.count)
+        let angulo = -Double.pi / 2 + 2 * Double.pi * Double(i) / n
+        let r = Double(lado) / 2 * factor
+        return CGPoint(x: Double(lado) / 2 + cos(angulo) * r, y: Double(lado) / 2 + sin(angulo) * r)
+    }
+
+    var body: some View {
+        let areas = Area.allCases
+        ZStack {
+            ForEach([0.25, 0.5, 0.75, 1.0], id: \.self) { f in
+                RadarShape(valores: Array(repeating: f, count: areas.count))
+                    .stroke(Color.white.opacity(0.10), lineWidth: 1)
+            }
+            RadarShape(valores: valores)
+                .fill(
+                    LinearGradient(colors: [Tema.dorado.opacity(0.55), Color(red: 1.0, green: 0.45, blue: 0.25).opacity(0.35)],
+                                   startPoint: .top, endPoint: .bottom)
+                )
+            RadarShape(valores: valores)
+                .stroke(Tema.dorado, lineWidth: 2)
+                .shadow(color: Tema.dorado.opacity(0.7), radius: 8)
+            ForEach(0..<areas.count, id: \.self) { i in
+                VStack(spacing: 1) {
+                    Image(systemName: areas[i].icono)
+                        .font(.caption)
+                        .foregroundStyle(areas[i].color)
+                    Text("\(niveles[i])")
+                        .font(.caption2.weight(.bold))
+                        .monospacedDigit()
+                }
+                .position(posicion(i, factor: 1.2))
+            }
+        }
+        .frame(width: lado, height: lado)
+        .padding(34)
+        .frame(maxWidth: .infinity)
+    }
+}
+
+// MARK: - Mapa de consistencia (últimas 12 semanas)
+
+struct MapaConsistencia: View {
+    let porDia: [Date: Int]
+
+    private var dias: [Date] {
+        let cal = Calendar.current
+        let hoy = cal.startOfDay(for: Date())
+        return (0..<84).reversed().compactMap { cal.date(byAdding: .day, value: -$0, to: hoy) }
+    }
+
+    private func color(_ xp: Int) -> Color {
+        if xp >= Game.metaDiaria * 2 { return Color(red: 1.0, green: 0.90, blue: 0.55) }
+        if xp >= Game.metaDiaria { return Tema.dorado }
+        if xp > 0 { return Tema.dorado.opacity(0.30) }
+        return Color.white.opacity(0.07)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            LazyHGrid(rows: Array(repeating: GridItem(.fixed(18), spacing: 5), count: 7), spacing: 5) {
+                ForEach(dias, id: \.self) { dia in
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(color(porDia[dia] ?? 0))
+                        .frame(width: 18, height: 18)
+                }
+            }
+            .frame(height: 7 * 18 + 6 * 5)
+            .frame(maxWidth: .infinity)
+
+            HStack(spacing: 6) {
+                Text("Menos").font(.caption2).foregroundStyle(Tema.tenue)
+                ForEach([0, 50, 100, 200], id: \.self) { xp in
+                    RoundedRectangle(cornerRadius: 3).fill(color(xp)).frame(width: 12, height: 12)
+                }
+                Text("Más").font(.caption2).foregroundStyle(Tema.tenue)
+                Spacer()
+                Text("Dorado = día cumplido").font(.caption2).foregroundStyle(Tema.tenue)
+            }
+        }
+    }
+}
+
+// MARK: - Gráfico de XP de los últimos 14 días
+
+struct PuntoXP: Identifiable {
+    let fecha: Date
+    let xp: Int
+    var id: Date { fecha }
+}
+
+struct GraficoXP: View {
+    let porDia: [Date: Int]
+
+    private var datos: [PuntoXP] {
+        let cal = Calendar.current
+        let hoy = cal.startOfDay(for: Date())
+        return (0..<14).reversed().compactMap { i in
+            guard let d = cal.date(byAdding: .day, value: -i, to: hoy) else { return nil }
+            return PuntoXP(fecha: d, xp: max(0, porDia[d] ?? 0))
+        }
+    }
+
+    var body: some View {
+        Chart {
+            ForEach(datos) { punto in
+                BarMark(
+                    x: .value("Día", punto.fecha, unit: .day),
+                    y: .value("XP", punto.xp)
+                )
+                .foregroundStyle(punto.xp >= Game.metaDiaria ? Tema.dorado : Tema.dorado.opacity(0.35))
+                .cornerRadius(5)
+            }
+            RuleMark(y: .value("Meta", Game.metaDiaria))
+                .foregroundStyle(Color.white.opacity(0.35))
+                .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+        }
+        .frame(height: 160)
+    }
+}
+
+// MARK: - Sesión en vivo con cronómetro
+
+struct TarjetaSesion: View {
+    @Environment(\.modelContext) private var context
+    @AppStorage("sesionInicio") private var sesionInicio: Double = 0
+    @AppStorage("sesionCategoria") private var sesionCategoria: String = CategoriaTiempo.deporte.rawValue
+
+    @State private var pulso = false
+
+    private var categoria: CategoriaTiempo {
+        CategoriaTiempo(rawValue: sesionCategoria) ?? .deporte
+    }
+
+    private var activa: Bool { sesionInicio > 0 }
+
+    var body: some View {
+        Tarjeta {
+            if activa {
+                enCurso
+            } else {
+                inicio
+            }
+        }
+    }
+
+    private var inicio: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("Sesión en vivo", systemImage: "stopwatch.fill")
+                    .font(.headline)
+                Spacer()
+                Text("XP completa")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.green)
+            }
+            HStack(spacing: 10) {
+                Menu {
+                    ForEach(CategoriaTiempo.allCases) { c in
+                        Button {
+                            sesionCategoria = c.rawValue
+                        } label: {
+                            Label(c.nombre, systemImage: c.icono)
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: categoria.icono).foregroundStyle(categoria.color)
+                        Text(categoria.nombre).foregroundStyle(.white)
+                        Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(Tema.tenue)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 11)
+                    .background(Color.white.opacity(0.08), in: Capsule())
+                }
+                Spacer()
+                Button {
+                    sesionInicio = Date().timeIntervalSince1970
+                } label: {
+                    Label("Iniciar", systemImage: "play.fill")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 11)
+                        .background(Tema.dorado, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var enCurso: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(Color.red)
+                    .frame(width: 9, height: 9)
+                    .opacity(pulso ? 0.25 : 1)
+                    .onAppear {
+                        withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
+                            pulso = true
+                        }
+                    }
+                Label(categoria.nombre, systemImage: categoria.icono)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(categoria.color)
+                Spacer()
+                Text("\(categoria.xpPorHora) XP/h").font(.caption).foregroundStyle(Tema.tenue)
+            }
+            Text(Date(timeIntervalSince1970: sesionInicio), style: .timer)
+                .font(.system(size: 52, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .frame(maxWidth: .infinity)
+            HStack(spacing: 10) {
+                Button("Descartar") {
+                    sesionInicio = 0
+                    pulso = false
+                }
+                .font(.subheadline)
+                .foregroundStyle(Tema.tenue)
+                Spacer()
+                Button(action: terminar) {
+                    Label("Terminar", systemImage: "stop.fill")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 11)
+                        .background(Color.red.opacity(0.85), in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func terminar() {
+        let segundos = Date().timeIntervalSince1970 - sesionInicio
+        let minutos = min(960, max(1, Int(segundos / 60)))
+        Game.registrarTiempo(categoria, minutos: minutos, nota: "Cronometrado",
+                             fecha: Date(), comprobado: true, en: context)
+        sesionInicio = 0
+        pulso = false
+    }
+}
+
+// MARK: - Ceremonia de ascenso
+
+struct AscensoView: View {
+    let rango: Rango
+    @Environment(\.dismiss) private var dismiss
+    @State private var aparece = false
+
+    var body: some View {
+        ZStack {
+            FondoAnimado(color: rango.cinturon == .negro ? Color.red : rango.cinturon.color)
+            VStack(spacing: 22) {
+                Spacer()
+                Text("ASCENSO")
+                    .font(.caption.weight(.bold))
+                    .tracking(6)
+                    .foregroundStyle(Tema.dorado)
+                    .opacity(aparece ? 1 : 0)
+                CinturonView(rango: rango, alto: 60, brilla: true)
+                    .padding(.horizontal, 36)
+                    .scaleEffect(aparece ? 1 : 0.2)
+                    .rotationEffect(.degrees(aparece ? 0 : -30))
+                Text(rango.titulo)
+                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                    .multilineTextAlignment(.center)
+                    .opacity(aparece ? 1 : 0)
+                    .offset(y: aparece ? 0 : 20)
+                Text("Nadie te lo regaló. Te lo ganaste día a día.")
+                    .font(.subheadline)
+                    .foregroundStyle(Tema.tenue)
+                    .opacity(aparece ? 1 : 0)
+                Spacer()
+                Button {
+                    dismiss()
+                } label: {
+                    Text("Oss")
+                        .font(.headline)
+                        .foregroundStyle(.black)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(Tema.dorado, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 36)
+                .padding(.bottom, 30)
+            }
+        }
+        .preferredColorScheme(.dark)
+        .sensoryFeedback(.success, trigger: aparece)
+        .onAppear {
+            withAnimation(.spring(response: 0.8, dampingFraction: 0.55).delay(0.15)) {
+                aparece = true
+            }
+        }
+    }
+}

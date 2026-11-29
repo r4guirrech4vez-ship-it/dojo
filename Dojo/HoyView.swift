@@ -1,0 +1,198 @@
+import SwiftUI
+import SwiftData
+
+struct HoyView: View {
+    @Environment(\.modelContext) private var context
+    @Query(sort: \XPEvent.date, order: .reverse) private var eventos: [XPEvent]
+    @Query(sort: \TaskItem.createdAt, order: .reverse) private var tareas: [TaskItem]
+
+    @AppStorage("inicio") private var inicio: Double = 0
+    @AppStorage("rango") private var rangoGuardado: Int = 0
+
+    @State private var mostrarAscenso = false
+    @State private var categoriaRapida: CategoriaTiempo?
+
+    private var progreso: Progreso {
+        Game.progreso(events: eventos, inicio: Date(timeIntervalSince1970: inicio))
+    }
+
+    private var rango: Rango { Rango(indice: rangoGuardado) }
+
+    private var pendientes: [TaskItem] {
+        Array(tareas.filter { !$0.isDone }.prefix(5))
+    }
+
+    var body: some View {
+        let p = progreso
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    encabezado(p)
+
+                    AnilloXP(xpHoy: p.xpHoy)
+                        .padding(.vertical, 6)
+
+                    HStack(spacing: 10) {
+                        Dato(valor: "\(p.racha)", titulo: "Racha", icono: "flame.fill",
+                             color: Color(red: 1.0, green: 0.55, blue: 0.20))
+                        Dato(valor: Formato.numero(p.xpTotal), titulo: "XP total", icono: "bolt.fill")
+                        Dato(valor: "\(p.diasCumplidos30)/30", titulo: "Consistencia", icono: "calendar",
+                             color: Color(red: 0.35, green: 0.78, blue: 0.62))
+                    }
+
+                    TarjetaCinturon(rango: rango, progreso: p)
+
+                    TarjetaSesion()
+
+                    TituloSeccion(texto: "Anotar a mano (vale 25%)")
+                    registroRapido
+
+                    TituloSeccion(texto: "Tareas pendientes")
+                    tarjetaTareas
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
+            }
+            .background(FondoAnimado(color: rango.cinturon == .negro ? Color.red : (rango.cinturon == .blanco ? Tema.dorado : rango.cinturon.color)))
+            .toolbar(.hidden, for: .navigationBar)
+        }
+        .sheet(item: $categoriaRapida) { categoria in
+            NuevoTiempoView(categoriaInicial: categoria)
+        }
+        .fullScreenCover(isPresented: $mostrarAscenso) {
+            AscensoView(rango: rango)
+        }
+        .sensoryFeedback(.success, trigger: p.xpTotal)
+        .onAppear(perform: revisarAscenso)
+        .onChange(of: eventos.count) { _, _ in
+            revisarAscenso()
+        }
+    }
+
+    private func encabezado(_ p: Progreso) -> some View {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalized)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(Tema.tenue)
+                Text(rango.titulo)
+                    .font(.system(size: 26, weight: .bold, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                Text("DÍA")
+                    .font(.caption2.weight(.bold))
+                    .tracking(2)
+                    .foregroundStyle(Tema.tenue)
+                Text("\(p.diasEnCamino + 1)")
+                    .font(.system(size: 26, weight: .bold, design: .rounded))
+                    .foregroundStyle(Tema.dorado)
+                    .monospacedDigit()
+            }
+        }
+        .padding(.top, 8)
+    }
+
+    private var registroRapido: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
+            ForEach(CategoriaTiempo.allCases) { categoria in
+                Button {
+                    categoriaRapida = categoria
+                } label: {
+                    VStack(spacing: 6) {
+                        Image(systemName: categoria.icono)
+                            .font(.title3)
+                            .foregroundStyle(categoria.color)
+                        Text(categoria.nombre)
+                            .font(.caption2)
+                            .foregroundStyle(.white)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var tarjetaTareas: some View {
+        Tarjeta {
+            if pendientes.isEmpty {
+                Text("Sin tareas pendientes. Agrega una en la pestaña Tareas.")
+                    .font(.subheadline)
+                    .foregroundStyle(Tema.tenue)
+            } else {
+                VStack(spacing: 14) {
+                    ForEach(pendientes) { tarea in
+                        FilaTarea(tarea: tarea) {
+                            withAnimation { Game.completar(tarea, en: context) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func revisarAscenso() {
+        var r = rangoGuardado
+        let p = progreso
+        while r < Rango.maximo, Game.cumple(Rango(indice: r + 1), p) {
+            r += 1
+        }
+        if r != rangoGuardado {
+            rangoGuardado = r
+            mostrarAscenso = true
+        }
+    }
+}
+
+struct TarjetaCinturon: View {
+    let rango: Rango
+    let progreso: Progreso
+
+    private var siguiente: Rango? {
+        rango.indice < Rango.maximo ? Rango(indice: rango.indice + 1) : nil
+    }
+
+    var body: some View {
+        Tarjeta {
+            VStack(alignment: .leading, spacing: 14) {
+                CinturonView(rango: rango, alto: 44, brilla: true)
+
+                if let sig = siguiente {
+                    HStack {
+                        Text("Camino a")
+                            .font(.footnote)
+                            .foregroundStyle(Tema.tenue)
+                        Text(sig.titulo)
+                            .font(.footnote.weight(.semibold))
+                    }
+                    Requisito(
+                        titulo: "Experiencia",
+                        detalle: "\(Formato.numero(progreso.xpTotal)) / \(Formato.numero(sig.xpRequerida))",
+                        valor: Double(progreso.xpTotal) / Double(max(1, sig.xpRequerida))
+                    )
+                    Requisito(
+                        titulo: "Tiempo en el camino",
+                        detalle: "\(progreso.diasEnCamino) / \(sig.diasMinimos) días",
+                        valor: Double(progreso.diasEnCamino) / Double(max(1, sig.diasMinimos)),
+                        color: Color(red: 0.35, green: 0.62, blue: 0.98)
+                    )
+                    Requisito(
+                        titulo: "Consistencia (30 días)",
+                        detalle: "\(progreso.diasCumplidos30) / \(Int((sig.consistenciaRequerida * 30).rounded())) días",
+                        valor: progreso.consistencia / max(0.01, sig.consistenciaRequerida),
+                        color: Color(red: 0.68, green: 0.52, blue: 0.98)
+                    )
+                } else {
+                    Text("Llegaste al rango máximo. Ahora toca mantenerlo.")
+                        .font(.footnote)
+                        .foregroundStyle(Tema.tenue)
+                }
+            }
+        }
+    }
+}

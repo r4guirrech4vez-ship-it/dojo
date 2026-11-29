@@ -50,6 +50,15 @@ struct TiempoView: View {
             .background(FondoAnimado())
             .navigationTitle("Tiempo")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink {
+                        DeporteView()
+                    } label: {
+                        Label("Deporte", systemImage: "figure.run")
+                            .labelStyle(.titleAndIcon)
+                            .font(.subheadline)
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         mostrarNuevo = true

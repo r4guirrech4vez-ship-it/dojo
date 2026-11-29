@@ -48,6 +48,30 @@ struct HoyView: View {
                     TarjetaSensei(datos: DatosSensei(eventos: eventos, tareas: tareas, registros: registros,
                                                      vicios: vicios, progreso: p))
 
+                    NavigationLink {
+                        DeporteView()
+                    } label: {
+                        Tarjeta {
+                            let rec = Entrenador.recomendado()
+                            HStack(spacing: 14) {
+                                Image(systemName: rec.plan.icono)
+                                    .font(.title2)
+                                    .foregroundStyle(Tema.dorado)
+                                    .frame(width: 36)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("Entrenamiento de hoy").font(.caption.weight(.bold)).foregroundStyle(Tema.dorado)
+                                    Text(rec.plan.nombre).font(.headline).foregroundStyle(.white)
+                                    Text("\(rec.plan.minutos) min · \(CatalogoEjercicios.todos.count) ejercicios en la biblioteca")
+                                        .font(.caption)
+                                        .foregroundStyle(Tema.tenue)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(Tema.tenue)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+
                     TarjetaCinturon(rango: rango, progreso: p)
 
                     TarjetaSesion()

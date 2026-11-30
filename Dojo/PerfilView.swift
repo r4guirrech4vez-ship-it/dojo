@@ -12,6 +12,22 @@ struct PerfilView: View {
         Group {
             ScrollView {
                 VStack(spacing: 14) {
+                    TarjetaIdentidad()
+
+                    NavigationLink {
+                        XPPorDiaView()
+                    } label: {
+                        Tarjeta {
+                            HStack {
+                                Label("XP día por día (de dónde sale cada punto)", systemImage: "list.bullet.rectangle.fill")
+                                    .foregroundStyle(.white)
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(Tema.tenue)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+
                     NavigationLink {
                         LugaresView()
                     } label: {

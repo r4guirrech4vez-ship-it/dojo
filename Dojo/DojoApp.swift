@@ -43,6 +43,7 @@ struct ContentView: View {
             Candado.shared.bloquear()
             Candado.shared.desbloquear()
             Notifier.programarCierreDiario()
+            Game.corregirBitacora(en: context)
             Game.cierreDiario(en: context)
             Game.generarRutinas(en: context)
             Game.premiarDiasLimpios(vicios, en: context)

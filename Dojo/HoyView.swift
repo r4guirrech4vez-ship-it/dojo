@@ -3,6 +3,8 @@ import SwiftData
 
 struct HoyView: View {
     @Environment(\.modelContext) private var context
+    @AppStorage("perfilNombre") private var nombrePerfil = ""
+    @AppStorage("perfilFoto") private var fotoPerfil = Data()
     @Query(sort: \XPEvent.date, order: .reverse) private var eventos: [XPEvent]
     @Query(sort: \TaskItem.createdAt, order: .reverse) private var tareas: [TaskItem]
     @Query private var registros: [TimeEntry]
@@ -108,9 +110,10 @@ struct HoyView: View {
     private func encabezado(_ p: Progreso) -> some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalized)
+                Text((nombrePerfil.isEmpty ? "" : "Oss, \(nombrePerfil) · ") + Date().formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalized)
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(Tema.tenue)
+                    .lineLimit(1)
                 Text(rango.titulo)
                     .font(.system(size: 26, weight: .bold, design: .rounded))
                     .lineLimit(1)
@@ -120,9 +123,7 @@ struct HoyView: View {
             NavigationLink {
                 PerfilView()
             } label: {
-                Image(systemName: "person.crop.circle.fill")
-                    .font(.system(size: 30))
-                    .foregroundStyle(Tema.dorado)
+                AvatarPerfil(datos: fotoPerfil, lado: 34)
             }
             .padding(.trailing, 10)
             VStack(alignment: .trailing, spacing: 2) {

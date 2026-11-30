@@ -322,6 +322,7 @@ enum Game {
         let guardado = defaults.double(forKey: "cierreHasta")
         if guardado == 0 {
             defaults.set(hoy.timeIntervalSince1970, forKey: "cierreHasta")
+            if defaults.double(forKey: "cierreDesde") == 0 { defaults.set(Date().timeIntervalSince1970, forKey: "cierreDesde") }
             return
         }
         var dia = cal.startOfDay(for: Date(timeIntervalSince1970: guardado))
@@ -332,7 +333,7 @@ enum Game {
             let minutos = min(1440, registros
                 .filter { cal.isDate($0.date, inSameDayAs: dia) }
                 .reduce(0) { $0 + $1.minutes })
-            let horas = (1440 - minutos) / 60
+            let horas = (minutosDisponibles(el: dia) - minutos) / 60
             if horas > 0 {
                 let fechaAsiento = cal.date(byAdding: .minute, value: 1439, to: dia) ?? dia
                 context.insert(XPEvent(amount: -castigoHoraSinRegistro * horas, area: .disciplina,
@@ -344,6 +345,66 @@ enum Game {
             revisados += 1
         }
         defaults.set(hoy.timeIntervalSince1970, forKey: "cierreHasta")
+        try? context.save()
+    }
+
+    /// Momento desde el que se exige registrar las 24 horas (la primera vez que se usó el cierre o la app).
+    static var cierreDesde: Date {
+        let d = UserDefaults.standard
+        let t = d.double(forKey: "cierreDesde")
+        if t > 0 { return Date(timeIntervalSince1970: t) }
+        let inicio = d.double(forKey: "inicio")
+        return inicio > 0 ? Date(timeIntervalSince1970: inicio) : .distantPast
+    }
+
+    /// Minutos que había que registrar ese día: 1440, salvo el primer día, que cuenta solo desde que partiste.
+    static func minutosDisponibles(el dia: Date) -> Int {
+        let cal = Calendar.current
+        let desde = cierreDesde
+        guard cal.isDate(desde, inSameDayAs: dia) else { return 1440 }
+        let fin = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: dia)) ?? dia
+        return max(0, Int(fin.timeIntervalSince(desde) / 60))
+    }
+
+    /// Arreglos de una sola vez sobre la bitácora (con asientos de corrección, nada se borra):
+    /// 1) el cierre del primer día cobró las horas antes de que empezaras a usar Dojo;
+    /// 2) los días limpios quedaron sumados el día en que abriste la app y no el día en que se ganaron.
+    @MainActor
+    static func corregirBitacora(en context: ModelContext) {
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: "correccionDias1") else { return }
+        defaults.set(true, forKey: "correccionDias1")
+        let cal = Calendar.current
+        let eventos = (try? context.fetch(FetchDescriptor<XPEvent>())) ?? []
+        let registros = ((try? context.fetch(FetchDescriptor<TimeEntry>())) ?? []).filter { !$0.anulada }
+
+        for e in eventos where !e.esCorreccion && e.reason.hasPrefix("Cierre del") && e.amount < 0 {
+            let dia = cal.startOfDay(for: e.date)
+            let minutos = min(1440, registros.filter { cal.isDate($0.date, inSameDayAs: dia) }.reduce(0) { $0 + $1.minutes })
+            let horas = max(0, (minutosDisponibles(el: dia) - minutos) / 60)
+            let correcto = -castigoHoraSinRegistro * horas
+            if correcto != e.amount {
+                context.insert(XPEvent(amount: correcto - e.amount, area: .disciplina,
+                                       reason: "Corrección: el primer día solo cuenta desde que empezaste a usar Dojo",
+                                       date: e.date, evidencia: .neutra, esCorreccion: true))
+            }
+        }
+
+        for e in eventos where !e.esCorreccion && e.reason.contains("día(s) sin") && e.amount > 0 {
+            let dias = e.amount / xpPorDiaLimpio
+            guard dias > 0 else { continue }
+            let nombre = e.reason.components(separatedBy: "día(s) sin ").last ?? ""
+            context.insert(XPEvent(amount: -e.amount, area: .disciplina,
+                                   reason: "Corrección: días limpios movidos al día en que se ganaron",
+                                   date: e.date, evidencia: .neutra, esCorreccion: true))
+            let diaEvento = cal.startOfDay(for: e.date)
+            for i in 1...dias {
+                guard let d = cal.date(byAdding: .day, value: -i, to: diaEvento),
+                      let fecha = cal.date(byAdding: .minute, value: 1439, to: d) else { continue }
+                context.insert(XPEvent(amount: xpPorDiaLimpio, area: .disciplina, reason: "Día limpio sin \(nombre)",
+                                       date: fecha, evidencia: .neutra, esCorreccion: true))
+            }
+        }
         try? context.save()
     }
 
@@ -367,12 +428,19 @@ enum Game {
         let cal = Calendar.current
         let hoy = cal.startOfDay(for: Date())
         for v in vicios where !v.archivado {
-            let dias = cal.dateComponents([.day], from: cal.startOfDay(for: v.lastAwarded), to: hoy).day ?? 0
-            if dias > 0 {
-                v.lastAwarded = Date()
-                context.insert(XPEvent(amount: xpPorDiaLimpio * dias, area: .disciplina,
-                                       reason: "\(dias) día(s) sin \(v.name)", evidencia: .neutra))
+            var dia = cal.startOfDay(for: v.lastAwarded)
+            var n = 0
+            // Cada día completo ganado queda en ese día (a las 23:59), no en el día en que abres la app.
+            while dia < hoy && n < 60 {
+                if let fecha = cal.date(byAdding: .minute, value: 1439, to: dia) {
+                    context.insert(XPEvent(amount: xpPorDiaLimpio, area: .disciplina,
+                                           reason: "Día limpio sin \(v.name)", date: fecha, evidencia: .neutra))
+                }
+                guard let sig = cal.date(byAdding: .day, value: 1, to: dia) else { break }
+                dia = sig
+                n += 1
             }
+            if n > 0 { v.lastAwarded = Date() }
         }
         try? context.save()
     }

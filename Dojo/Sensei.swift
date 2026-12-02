@@ -90,7 +90,7 @@ enum Sensei {
         }
 
         // 4. Tareas atrasadas.
-        let atrasadas = d.tareas.filter { !$0.isDone && !$0.anulada && ($0.dueDate ?? .distantFuture) < ahora }
+        let atrasadas = d.tareas.filter { $0.pendiente && ($0.dueDate ?? .distantFuture) < ahora }
         if !atrasadas.isEmpty {
             let nombres = atrasadas.prefix(2).map { "«\($0.title)»" }.joined(separator: " y ")
             lista.append(Consejo(icono: "exclamationmark.triangle.fill", color: .red,
@@ -101,7 +101,7 @@ enum Sensei {
 
         // 5. Planificación de mañana.
         let manana = cal.date(byAdding: .day, value: 1, to: hoy) ?? hoy
-        let paraManana = d.tareas.filter { !$0.isDone && !$0.anulada && cal.isDate($0.createdAt, inSameDayAs: ahora)
+        let paraManana = d.tareas.filter { $0.pendiente && cal.isDate($0.createdAt, inSameDayAs: ahora)
             && ($0.dueDate.map { cal.isDate($0, inSameDayAs: manana) } ?? true) }
         if hora >= 19 && paraManana.isEmpty {
             lista.append(Consejo(icono: "calendar.badge.plus", color: Color(red: 0.35, green: 0.62, blue: 0.98),
@@ -185,7 +185,7 @@ enum Sensei {
             let m = d.registros.filter { !$0.anulada && $0.categoria == c && $0.date >= hace7 }.reduce(0) { $0 + $1.minutes }
             return "\(c.nombre) \(Formato.duracion(m))"
         }.joined(separator: ", ")
-        let pendientes = d.tareas.filter { !$0.isDone && !$0.anulada }.prefix(8).map { $0.title }.joined(separator: "; ")
+        let pendientes = d.tareas.filter { $0.pendiente }.prefix(8).map { $0.title }.joined(separator: "; ")
         let habitos = Habitos.aprender(d.tareas).prefix(8).map { "\($0.titulo) (\($0.textoDias), \($0.textoHora))" }.joined(separator: "; ")
         let vicios = d.vicios.filter { !$0.archivado }.map { "\($0.name): \($0.diasLimpio) días limpio, \($0.relapses) recaídas" }.joined(separator: "; ")
         return """

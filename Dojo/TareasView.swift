@@ -10,9 +10,11 @@ struct TareasView: View {
     @State private var tareaDetalle: TaskItem?
     @State private var tareaAAnular: TaskItem?
     @State private var motivo = ""
+    @State private var tareaNoRealizada: TaskItem?
+    @State private var tareaAEliminar: TaskItem?
 
     private var pendientes: [TaskItem] {
-        tareas.filter { !$0.isDone && !$0.anulada }.sorted { a, b in
+        tareas.filter { $0.pendiente }.sorted { a, b in
             (a.dueDate ?? Date.distantFuture) < (b.dueDate ?? Date.distantFuture)
         }
     }
@@ -20,6 +22,12 @@ struct TareasView: View {
     private var completadas: [TaskItem] {
         Array(tareas.filter { $0.isDone && !$0.anulada }
             .sorted { ($0.completedAt ?? Date.distantPast) > ($1.completedAt ?? Date.distantPast) }
+            .prefix(30))
+    }
+
+    private var noRealizadas: [TaskItem] {
+        Array(tareas.filter { $0.noRealizada && !$0.anulada }
+            .sorted { ($0.fechaNoRealizada ?? .distantPast) > ($1.fechaNoRealizada ?? .distantPast) }
             .prefix(30))
     }
 
@@ -40,14 +48,30 @@ struct TareasView: View {
                         FilaTarea(tarea: tarea) {
                             tareaACompletar = tarea
                         }
+                        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                            Button { tareaACompletar = tarea } label: { Label("Hecha", systemImage: "checkmark") }
+                                .tint(.green)
+                        }
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            botonAnular(tarea)
+                            Button { tareaNoRealizada = tarea } label: { Label("No la hice", systemImage: "xmark.circle") }
+                                .tint(.orange)
+                            if tarea.rutinaClave.isEmpty {
+                                Button { tareaAEliminar = tarea } label: { Label("Eliminar", systemImage: "trash") }
+                                    .tint(.red)
+                            }
+                        }
+                        .contextMenu {
+                            Button { tareaACompletar = tarea } label: { Label("Completar", systemImage: "checkmark.circle") }
+                            Button { tareaNoRealizada = tarea } label: { Label("No la hice (con motivo)", systemImage: "xmark.circle") }
+                            if tarea.rutinaClave.isEmpty {
+                                Button(role: .destructive) { tareaAEliminar = tarea } label: { Label("Eliminar (me equivoqué)", systemImage: "trash") }
+                            }
                         }
                     }
                 } header: {
                     Text("Pendientes")
                 } footer: {
-                    Text("Con foto o con prueba privada (cronómetro + GPS): planificada el día anterior 100%, creada el mismo día 50%. Sin prueba: 25%. Nada se borra: desliza para anular.")
+                    Text("Con foto o con prueba privada (cronómetro + GPS): planificada el día anterior 100%, creada el mismo día 50%. Sin prueba: 25%. Desliza a la derecha para completar; a la izquierda para "No la hice" (con motivo) o eliminar si la creaste por error. También puedes mantener presionada.")
                 }
                 .listRowBackground(Tema.tarjeta)
 
@@ -60,6 +84,15 @@ struct TareasView: View {
                                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                     botonAnular(tarea)
                                 }
+                        }
+                    }
+                    .listRowBackground(Tema.tarjeta)
+                }
+
+                if !noRealizadas.isEmpty {
+                    Section("No realizadas") {
+                        ForEach(noRealizadas) { tarea in
+                            FilaTarea(tarea: tarea) {}
                         }
                     }
                     .listRowBackground(Tema.tarjeta)
@@ -105,6 +138,19 @@ struct TareasView: View {
             }
             .sheet(item: $tareaDetalle) { tarea in
                 DetalleTareaView(tarea: tarea)
+            }
+            .sheet(item: $tareaNoRealizada) { tarea in
+                NoRealizadaView(tarea: tarea)
+                    .presentationDetents([.medium, .large])
+            }
+            .confirmationDialog("¿Eliminar esta tarea?", isPresented: Binding(
+                get: { tareaAEliminar != nil }, set: { if !$0 { tareaAEliminar = nil } }), titleVisibility: .visible) {
+                Button("Eliminar", role: .destructive) {
+                    if let t = tareaAEliminar { Game.eliminar(t, en: context) }
+                    tareaAEliminar = nil
+                }
+            } message: {
+                Text("Úsalo solo si la creaste por error. Si no la hiciste, mejor marca \"No la hice\" con el motivo: así Dojo aprende.")
             }
             .alert("Anular tarea", isPresented: Binding(
                 get: { tareaAAnular != nil },
@@ -279,6 +325,66 @@ enum TipoAviso: String, CaseIterable, Identifiable {
         case .alarma: return Alarmas.disponibles
             ? "Suena como alarma a pantalla completa aunque el teléfono esté en silencio. Además recibes el aviso insistente."
             : "Las alarmas necesitan iOS 26. Recibirás el aviso insistente."
+        }
+    }
+}
+
+
+// MARK: - No realizada, con motivo
+
+struct NoRealizadaView: View {
+    let tarea: TaskItem
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @State private var motivo: Game.MotivoNoRealizada = .tiempo
+    @State private var detalle = ""
+    @State private var reprogramar = true
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Label(tarea.title, systemImage: tarea.area.icono).foregroundStyle(tarea.area.color)
+                }
+                Section("¿Por qué no se hizo?") {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 8)], spacing: 8) {
+                        ForEach(Game.MotivoNoRealizada.allCases) { m in
+                            Button { motivo = m } label: {
+                                Label(m.rawValue, systemImage: m.icono)
+                                    .font(.caption.weight(.semibold))
+                                    .frame(maxWidth: .infinity, minHeight: 36)
+                                    .padding(.horizontal, 6)
+                                    .background(motivo == m ? Tema.dorado : Color.white.opacity(0.08),
+                                                in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .foregroundStyle(motivo == m ? Color.black : Color.white)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                    TextField("Detalle (opcional)", text: $detalle, axis: .vertical)
+                }
+                Section {
+                    Toggle("Reprogramar para mañana", isOn: $reprogramar).tint(Tema.dorado)
+                } footer: {
+                    Text(motivo.fuerzaMayor
+                         ? "Fuerza mayor: no descuenta XP. Queda registrada con su motivo."
+                         : "Descuenta \(Game.castigoNoRealizada) XP de disciplina. Ser honesto cuesta poco; mentirte cuesta el cinturón.")
+                }
+            }
+            .navigationTitle("No la hice")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Guardar") {
+                        Game.noRealizada(tarea, motivo: motivo,
+                                         detalle: detalle.trimmingCharacters(in: .whitespacesAndNewlines),
+                                         reprogramar: reprogramar, en: context)
+                        dismiss()
+                    }
+                }
+            }
         }
     }
 }

@@ -13,7 +13,7 @@ extension Game {
         let p = progreso(events: eventos, inicio: inicio)
         let rango = Rango(indice: UserDefaults.standard.integer(forKey: "rango"))
         let pendientes = tareas
-            .filter { !$0.isDone && !$0.anulada && ($0.dueDate.map { Calendar.current.isDateInToday($0) || $0 < Date() } ?? true) }
+            .filter { $0.pendiente && ($0.dueDate.map { Calendar.current.isDateInToday($0) || $0 < Date() } ?? true) }
             .sorted { ($0.dueDate ?? .distantFuture) < ($1.dueDate ?? .distantFuture) }
             .prefix(5)
             .map(\.title)

@@ -24,7 +24,7 @@ struct HoyView: View {
     private var rango: Rango { Rango(indice: rangoGuardado) }
 
     private var pendientes: [TaskItem] {
-        Array(tareas.filter { !$0.isDone && !$0.anulada }
+        Array(tareas.filter { $0.pendiente }
             .sorted { ($0.dueDate ?? Date.distantFuture) < ($1.dueDate ?? Date.distantFuture) }
             .prefix(5))
     }
@@ -36,7 +36,7 @@ struct HoyView: View {
                 VStack(spacing: 16) {
                     encabezado(p)
 
-                    AnilloXP(xpHoy: p.xpHoy)
+                    AnilloXP(xpHoy: p.xpHoy).girable3D().paralaje(6)
                         .padding(.vertical, 6)
 
                     HStack(spacing: 10) {
@@ -209,7 +209,7 @@ struct TarjetaCinturon: View {
                     Brasas(color: rango.cinturon.aura, cantidad: 22, velocidad: 0.8)
                         .frame(height: 90)
                         .offset(y: -18)
-                    CinturonView(rango: rango, alto: 44, brilla: true)
+                    CinturonView(rango: rango, alto: 44, brilla: true).girable3D(maximo: 30)
                 }
 
                 if let sig = siguiente {

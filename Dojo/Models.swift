@@ -185,6 +185,10 @@ final class TaskItem {
     var pruebaLat: Double?
     var pruebaLon: Double?
     var pruebaMinutos: Int = 0
+    // No realizada: queda en la bitácora con su motivo.
+    var noRealizada: Bool = false
+    var motivoNoRealizada: String = ""
+    var fechaNoRealizada: Date?
 
     init(title: String,
          area: Area = .disciplina,
@@ -204,6 +208,9 @@ final class TaskItem {
 
     var area: Area { Area(rawValue: areaRaw) ?? .disciplina }
     var dificultad: Dificultad { Dificultad(rawValue: dificultadRaw) ?? .media }
+
+    /// Sigue por hacer: ni hecha, ni anulada, ni marcada como no realizada.
+    var pendiente: Bool { !isDone && !anulada && !noRealizada }
 
     /// Planificada si se creó un día antes del día en que se completa (o de hoy, si sigue pendiente).
     func planificada(al dia: Date = Date()) -> Bool {

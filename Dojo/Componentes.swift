@@ -28,6 +28,7 @@ struct Tarjeta<Contenido: View>: View {
                         lineWidth: 1
                     )
             )
+            .entrada3D()
     }
 }
 
@@ -96,16 +97,18 @@ struct FilaTarea: View {
                     .foregroundStyle(tarea.isDone ? Color.green : tarea.area.color)
             }
             .buttonStyle(.plain)
-            .disabled(tarea.isDone || tarea.anulada)
+            .disabled(!tarea.pendiente)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(tarea.title)
-                    .strikethrough(tarea.isDone || tarea.anulada, color: tarea.anulada ? .red : nil)
-                    .foregroundStyle(tarea.isDone || tarea.anulada ? Tema.tenue : Color.white)
+                    .strikethrough(!tarea.pendiente, color: tarea.anulada ? .red : (tarea.noRealizada ? .orange : nil))
+                    .foregroundStyle(!tarea.pendiente ? Tema.tenue : Color.white)
                 HStack(spacing: 8) {
                     Label(tarea.area.nombre, systemImage: tarea.area.icono)
                     if tarea.anulada {
                         Text("Anulada: \(tarea.motivoAnulacion)").foregroundStyle(.red)
+                    } else if tarea.noRealizada {
+                        Text("No realizada: \(tarea.motivoNoRealizada)").foregroundStyle(.orange).lineLimit(1)
                     } else if tarea.isDone {
                         Image(systemName: tarea.foto != nil ? "camera.fill" : (tarea.pruebaMinutos > 0 ? "lock.shield.fill" : "camera.metering.unknown"))
                             .foregroundStyle(tarea.foto != nil || tarea.pruebaMinutos > 0 ? Color.green : Color.orange)
@@ -115,7 +118,7 @@ struct FilaTarea: View {
                     } else if tarea.planificada() {
                         Label("Planificada", systemImage: "calendar.badge.checkmark").foregroundStyle(.green)
                     }
-                    if let fecha = tarea.dueDate, !tarea.isDone, !tarea.anulada {
+                    if let fecha = tarea.dueDate, tarea.pendiente {
                         Text(fecha.formatted(date: .abbreviated, time: .shortened))
                     }
                 }
@@ -123,7 +126,7 @@ struct FilaTarea: View {
                 .foregroundStyle(Tema.tenue)
             }
             Spacer()
-            Text(tarea.isDone || tarea.anulada ? "+\(tarea.xpOtorgada) XP" : "hasta +\(Game.xpTarea(tarea, conFoto: true)) XP")
+            Text(tarea.noRealizada ? "—" : (tarea.isDone || tarea.anulada ? "+\(tarea.xpOtorgada) XP" : "hasta +\(Game.xpTarea(tarea, conFoto: true)) XP"))
                 .font(.caption.weight(.semibold).monospacedDigit())
                 .foregroundStyle(tarea.anulada ? Tema.tenue : Tema.dorado)
                 .strikethrough(tarea.anulada)

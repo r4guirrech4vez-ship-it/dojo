@@ -27,6 +27,7 @@ struct RespaldoDojo: Codable {
         var foto: Data?, latitud: Double?, longitud: Double?, lugar: String, xpOtorgada: Int
         var anulada: Bool, motivoAnulacion: String
         var rutinaClave: String? = nil, pruebaMinutos: Int? = nil
+        var noRealizada: Bool? = nil, motivoNoRealizada: String? = nil, fechaNoRealizada: Date? = nil
     }
     struct TiempoR: Codable {
         var categoriaRaw: String, date: Date, minutes: Int, note: String, verified: Bool
@@ -84,7 +85,8 @@ enum Respaldo {
                       remind: $0.remind, isDone: $0.isDone, completedAt: $0.completedAt, createdAt: $0.createdAt,
                       notificationID: $0.notificationID, foto: $0.foto, latitud: $0.latitud, longitud: $0.longitud,
                       lugar: $0.lugar, xpOtorgada: $0.xpOtorgada, anulada: $0.anulada, motivoAnulacion: $0.motivoAnulacion,
-                      rutinaClave: $0.rutinaClave, pruebaMinutos: $0.pruebaMinutos)
+                      rutinaClave: $0.rutinaClave, pruebaMinutos: $0.pruebaMinutos,
+                      noRealizada: $0.noRealizada, motivoNoRealizada: $0.motivoNoRealizada, fechaNoRealizada: $0.fechaNoRealizada)
             },
             tiempos: todos(TimeEntry.self).map {
                 .init(categoriaRaw: $0.categoriaRaw, date: $0.date, minutes: $0.minutes, note: $0.note, verified: $0.verified,
@@ -165,6 +167,9 @@ enum Respaldo {
             x.motivoAnulacion = t.motivoAnulacion
             x.rutinaClave = t.rutinaClave ?? ""
             x.pruebaMinutos = t.pruebaMinutos ?? 0
+            x.noRealizada = t.noRealizada ?? false
+            x.motivoNoRealizada = t.motivoNoRealizada ?? ""
+            x.fechaNoRealizada = t.fechaNoRealizada
             context.insert(x)
         }
         for t in r.tiempos {

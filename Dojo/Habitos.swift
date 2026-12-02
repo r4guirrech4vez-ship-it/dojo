@@ -68,7 +68,7 @@ enum Habitos {
     static func para(_ fecha: Date, tareas: [TaskItem], rutinas: [Rutina] = []) -> [Habito] {
         let cal = Calendar.current
         let fijas = Set(rutinas.filter(\.activa).map { Sugerencias.normalizar($0.nombre) })
-        let pendientes = Set(tareas.filter { !$0.isDone && !$0.anulada }.map { Sugerencias.normalizar($0.title) })
+        let pendientes = Set(tareas.filter { $0.pendiente }.map { Sugerencias.normalizar($0.title) })
         let hechasEseDia = Set(tareas.filter { t in
             t.isDone && !t.anulada && (t.completedAt.map { cal.isDate($0, inSameDayAs: fecha) } ?? false)
         }.map { Sugerencias.normalizar($0.title) })

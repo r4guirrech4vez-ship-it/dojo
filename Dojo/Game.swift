@@ -216,7 +216,7 @@ enum Game {
     @MainActor
     static func completar(_ tarea: TaskItem, foto: Data? = nil, latitud: Double? = nil, longitud: Double? = nil,
                           lugar: String = "", minutosPrueba: Int = 0, en context: ModelContext) {
-        guard !tarea.isDone, !tarea.anulada else { return }
+        guard tarea.pendiente else { return }
         let ahora = Date()
         let comprobada = foto != nil || minutosPrueba > 0
         let xp = xpTarea(tarea, conFoto: comprobada, al: ahora)
@@ -299,6 +299,77 @@ enum Game {
                                    evidencia: (registro.verified && registro.conGPS) ? .comprobada : .sin,
                                    esCorreccion: true))
         }
+        try? context.save()
+    }
+
+    /// Motivos para no hacer una tarea. Los de fuerza mayor no descuentan; los demás restan 5 XP de disciplina.
+    enum MotivoNoRealizada: String, CaseIterable, Identifiable {
+        case enfermedad = "Enfermedad"
+        case emergencia = "Emergencia familiar"
+        case clima = "Clima"
+        case trabajo = "Imprevisto de trabajo"
+        case tiempo = "No me alcanzó el tiempo"
+        case olvido = "Me olvidé"
+        case ganas = "No tuve ganas"
+        case otro = "Otro"
+        var id: String { rawValue }
+        var fuerzaMayor: Bool { [.enfermedad, .emergencia, .clima, .trabajo].contains(self) }
+        var icono: String {
+            switch self {
+            case .enfermedad: return "cross.case.fill"
+            case .emergencia: return "exclamationmark.triangle.fill"
+            case .clima: return "cloud.rain.fill"
+            case .trabajo: return "briefcase.fill"
+            case .tiempo: return "clock.badge.exclamationmark"
+            case .olvido: return "brain"
+            case .ganas: return "bed.double.fill"
+            case .otro: return "ellipsis.circle"
+            }
+        }
+    }
+
+    static let castigoNoRealizada = 5
+
+    /// Marca la tarea como no realizada (no se borra). Puede dejarla reprogramada para mañana.
+    @MainActor
+    static func noRealizada(_ tarea: TaskItem, motivo: MotivoNoRealizada, detalle: String, reprogramar: Bool,
+                            en context: ModelContext) {
+        guard tarea.pendiente else { return }
+        let texto = detalle.isEmpty ? motivo.rawValue : "\(motivo.rawValue): \(detalle)"
+        tarea.noRealizada = true
+        tarea.motivoNoRealizada = texto
+        tarea.fechaNoRealizada = Date()
+        Notifier.cancel(id: tarea.notificationID)
+        if !tarea.alarmaID.isEmpty { Alarmas.cancelar(tarea.alarmaID) }
+        if !motivo.fuerzaMayor {
+            context.insert(XPEvent(amount: -castigoNoRealizada, area: .disciplina,
+                                   reason: "No realizada: \(tarea.title) · \(texto)", evidencia: .neutra))
+        }
+        if reprogramar {
+            let cal = Calendar.current
+            let manana = cal.date(byAdding: .day, value: 1, to: Date()) ?? Date()
+            var nueva: Date? = nil
+            if let d = tarea.dueDate {
+                let h = cal.dateComponents([.hour, .minute], from: d)
+                nueva = cal.date(bySettingHour: h.hour ?? 9, minute: h.minute ?? 0, second: 0, of: manana)
+            }
+            let copia = TaskItem(title: tarea.title, area: tarea.area, dificultad: tarea.dificultad,
+                                 dueDate: nueva, remind: nueva != nil)
+            context.insert(copia)
+            if let nueva {
+                Notifier.programar(id: copia.notificationID, titulo: "Tarea reprogramada", cuerpo: copia.title, fecha: nueva)
+            }
+        }
+        try? context.save()
+    }
+
+    /// Borra de verdad una tarea pendiente creada por error (sin XP ni evidencia).
+    @MainActor
+    static func eliminar(_ tarea: TaskItem, en context: ModelContext) {
+        guard tarea.pendiente, tarea.xpOtorgada == 0, tarea.rutinaClave.isEmpty else { return }
+        Notifier.cancel(id: tarea.notificationID)
+        if !tarea.alarmaID.isEmpty { Alarmas.cancelar(tarea.alarmaID) }
+        context.delete(tarea)
         try? context.save()
     }
 

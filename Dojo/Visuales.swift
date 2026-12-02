@@ -8,10 +8,19 @@ import CoreLocation
 struct FondoAnimado: View {
     var color: Color = Tema.dorado
     @State private var mover = false
+    @ObservedObject private var inc = Inclinacion.shared
 
     var body: some View {
         ZStack {
             Tema.fondo
+            VStack {
+                Spacer()
+                TatamiPerspectiva(color: color)
+                    .frame(height: 420)
+                    .offset(x: inc.x * 14)
+            }
+            BrasasDojo(color: color)
+                .offset(x: inc.x * -22, y: inc.y * -12)
             Circle()
                 .fill(color.opacity(0.26))
                 .frame(width: 340, height: 340)
@@ -30,10 +39,12 @@ struct FondoAnimado: View {
         }
         .ignoresSafeArea()
         .onAppear {
+            Inclinacion.shared.empezar()
             withAnimation(.easeInOut(duration: 10).repeatForever(autoreverses: true)) {
                 mover = true
             }
         }
+        .onDisappear { Inclinacion.shared.parar() }
     }
 }
 

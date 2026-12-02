@@ -314,8 +314,24 @@ struct NuevaFechaView: View {
 // MARK: - Bitácora de jiu jitsu
 
 struct JiuJitsuView: View {
+    private enum FiltroClase: Hashable {
+        case todas
+        case tipo(String)
+
+        var nombre: String {
+            switch self {
+            case .todas: return "Todos los tipos"
+            case .tipo(let tipo): return tipo
+            }
+        }
+    }
+
     @ObservedObject private var m = Modulos.shared
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @State private var anotando = false
+    @State private var busqueda = ""
+    @State private var filtro = FiltroClase.todas
+    @State private var limiteClase = 20
 
     private var clasesSemana: Int {
         m.d.clases.filter { Calendar.current.isDate($0.fecha, equalTo: Date(), toGranularity: .weekOfYear) }.count
@@ -327,7 +343,24 @@ struct JiuJitsuView: View {
     private var finalizaciones: Int { m.d.clases.reduce(0) { $0 + $1.finalizaciones } }
     private var meFinalizaron: Int { m.d.clases.reduce(0) { $0 + $1.meFinalizaron } }
 
+    private var tiposDisponibles: [FiltroClase] {
+        let tipos = Set(m.d.clases.map(\.tipo)).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        return [.todas] + tipos.map { .tipo($0) }
+    }
+
+    private var clasesFiltradas: [ClaseJJ] {
+        let texto = busqueda.trimmingCharacters(in: .whitespacesAndNewlines)
+        return m.d.clases.filter { clase in
+            (filtro == .todas || filtro == .tipo(clase.tipo))
+                && (texto.isEmpty || clase.tipo.localizedStandardContains(texto)
+                    || clase.nota.localizedStandardContains(texto)
+                    || clase.tecnicas.contains { $0.localizedStandardContains(texto) })
+        }
+    }
+
     var body: some View {
+        let totalSemana = clasesSemana
+        let metaSemana = m.d.metaClasesSemana
         ScrollView {
             LazyVStack(spacing: Tema.separacion) {
                 PortadaModulo(imagen: "ModuloTatami") {
@@ -335,8 +368,9 @@ struct JiuJitsuView: View {
                         Text("Clases esta semana")
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(Tema.luzOro)
-                        Text("\(clasesSemana)/\(m.d.metaClasesSemana)")
+                        Text("\(totalSemana)/\(metaSemana)")
                             .font(.largeTitle.weight(.bold).monospacedDigit())
+                            .cifraAnimada("\(totalSemana)/\(metaSemana)")
                         Button {
                             anotando = true
                         } label: {
@@ -350,7 +384,7 @@ struct JiuJitsuView: View {
                     VStack(spacing: 11) {
                         Stepper("Meta semanal: \(m.d.metaClasesSemana)", value: $m.d.metaClasesSemana, in: 1...10)
                             .font(.subheadline)
-                        BarraProgreso(valor: Double(clasesSemana) / Double(max(1, m.d.metaClasesSemana)))
+                        BarraProgreso(valor: Double(totalSemana) / Double(max(1, metaSemana)))
                             .accessibilityHidden(true)
                     }
                 }
@@ -394,32 +428,7 @@ struct JiuJitsuView: View {
                 }
 
                 TituloSeccion(texto: "Bitácora")
-                Tarjeta {
-                    if m.d.clases.isEmpty {
-                        Text("Anota cada clase: técnicas, rounds y cómo te sentiste. Suma tiempo de Deporte.")
-                            .font(.subheadline).foregroundStyle(Tema.tenue)
-                    } else {
-                        VStack(alignment: .leading, spacing: 12) {
-                            ForEach(m.d.clases.prefix(20)) { c in
-                                if c.id != m.d.clases.first?.id { Divider().overlay(Tema.borde) }
-                                VStack(alignment: .leading, spacing: 5) {
-                                    HStack {
-                                        Text(c.tipo).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                                        Text(String(repeating: "★", count: max(0, min(5, c.sensacion)))).font(.caption).foregroundStyle(Tema.dorado)
-                                        Spacer()
-                                        Text(c.fecha.formatted(.dateTime.day().month())).font(.caption).foregroundStyle(Tema.tenue)
-                                    }
-                                    Text("\(Formato.duracion(c.minutos)) · \(c.rounds) rounds · finalicé \(c.finalizaciones), me finalizaron \(c.meFinalizaron)")
-                                        .font(.caption).foregroundStyle(Tema.tenue)
-                                    if !c.tecnicas.isEmpty {
-                                        Text(c.tecnicas.joined(separator: " · ")).font(.caption).foregroundStyle(.white.opacity(0.8))
-                                    }
-                                    if !c.nota.isEmpty { Text(c.nota).font(.caption).foregroundStyle(Tema.tenue) }
-                                }
-                            }
-                        }
-                    }
-                }
+                bitacora
             }
             .padding(16)
         }
@@ -427,6 +436,77 @@ struct JiuJitsuView: View {
         .navigationTitle("Jiu Jitsu")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $anotando) { NuevaClaseView() }
+        .onChange(of: busqueda) { _, _ in limiteClase = 20 }
+        .onChange(of: filtro) { _, _ in limiteClase = 20 }
+        .onChange(of: tiposDisponibles) { _, tipos in
+            if !tipos.contains(filtro) { filtro = .todas }
+        }
+    }
+
+    private var bitacora: some View {
+        let filtradas = clasesFiltradas
+        return VStack(alignment: .leading, spacing: 10) {
+            if !m.d.clases.isEmpty {
+                CampoBusquedaDojo(titulo: "Buscar técnica o nota", texto: $busqueda)
+                MenuFiltroDojo(titulo: "Tipo de clase", seleccion: $filtro, valores: tiposDisponibles) { $0.nombre }
+            }
+            Tarjeta {
+                if m.d.clases.isEmpty {
+                    Text("Anota cada clase: técnicas, rounds y cómo te sentiste. Suma tiempo de Deporte.")
+                        .font(.subheadline).foregroundStyle(Tema.tenue)
+                } else if filtradas.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Sin clases con estos filtros").font(.subheadline.weight(.semibold))
+                        Button("Limpiar filtros") {
+                            filtro = .todas
+                            busqueda = ""
+                        }
+                        .buttonStyle(PresionDojo())
+                        .font(.footnote.weight(.semibold))
+                        .frame(minHeight: 44)
+                    }
+                } else {
+                    LazyVStack(alignment: .leading, spacing: 12) {
+                        ForEach(filtradas.prefix(limiteClase)) { clase in
+                            if clase.id != filtradas.first?.id { Divider().overlay(Tema.borde) }
+                            filaClase(clase)
+                        }
+                        if filtradas.count > limiteClase {
+                            Button {
+                                limiteClase += 20
+                            } label: {
+                                Label("Ver más clases", systemImage: "arrow.down")
+                                    .frame(minHeight: 44)
+                            }
+                            .buttonStyle(PresionDojo())
+                            .font(.footnote.weight(.semibold))
+                        }
+                    }
+                }
+            }
+            .animation(reducirMovimiento ? nil : .smooth(duration: 0.24), value: filtro)
+        }
+    }
+
+    private func filaClase(_ clase: ClaseJJ) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text(clase.tipo).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                Text(String(repeating: "★", count: max(0, min(5, clase.sensacion))))
+                    .font(.caption).foregroundStyle(Tema.dorado)
+                    .accessibilityLabel("\(clase.sensacion) de 5")
+                Spacer()
+                Text(clase.fecha.formatted(.dateTime.day().month())).font(.caption).foregroundStyle(Tema.tenue)
+            }
+            Text("\(Formato.duracion(clase.minutos)) · \(clase.rounds) rounds · finalicé \(clase.finalizaciones), me finalizaron \(clase.meFinalizaron)")
+                .font(.caption).foregroundStyle(Tema.tenue)
+            if !clase.tecnicas.isEmpty {
+                Text(clase.tecnicas.joined(separator: " · ")).font(.caption).foregroundStyle(.white.opacity(0.8))
+            }
+            if !clase.nota.isEmpty {
+                Text(clase.nota).font(.caption).foregroundStyle(Tema.tenue)
+            }
+        }
     }
 }
 

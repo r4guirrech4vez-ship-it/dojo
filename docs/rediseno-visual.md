@@ -53,3 +53,13 @@ Las cuatro pantallas siguen la paleta del piloto y comparten una portada con ilu
 - **Perfil** abre con la identidad, el cinturón y el resumen del camino. El radar y el mapa de consistencia se adaptan al ancho. El botón de ajustes reúne la revisión, el registro automático, los lugares, los avisos, el respaldo y el estado de los widgets.
 - **Simulación web** añade Jiu Jitsu y Logros como accesos de Hoy. Las tareas, las clases y el reto creados allí usan datos de prueba y viven solo durante la sesión del navegador.
 - **Validación web** comprobó la creación de una tarea y la evidencia simulada, la meta y bitácora de Jiu Jitsu, los estados de medallas, el reto de prueba, el acceso de Perfil a los requisitos y el ancho de las vistas a 320, 390, 430, 450 y 1280 px.
+
+## Búsqueda, bitácora y transiciones
+
+- **Tareas** permite buscar por título o área y combinar la búsqueda con un estado. El listado general conserva el límite previo para el historial. Una búsqueda o un filtro de estado también alcanza las tareas antiguas. Los gestos de cada fila y el flujo de evidencia se mantienen. La simulación filtra los estados que reprodujo en su listado de prueba.
+- **Jiu Jitsu** filtra la bitácora por tipo y busca por técnica, nota o nombre de la clase. Busca en todo el historial y muestra los resultados de veinte en veinte. Las estadísticas y la meta semanal siguen usando todas las clases.
+- **Movimiento** suaviza las transiciones de filtros, cifras y barras. Reducir movimiento desactiva estas transiciones. Las búsquedas actualizan los resultados al escribir y la simulación conserva el foco del campo.
+
+![Búsqueda de Tareas y filtros de la bitácora en la simulación](busqueda-y-bitacora.jpg)
+
+Chromium verificó coincidencias sin distinguir tildes o mayúsculas, estados sin resultados, limpieza de filtros, tareas con evidencia, XP, paginación, Reducir movimiento y cinco anchos de pantalla.

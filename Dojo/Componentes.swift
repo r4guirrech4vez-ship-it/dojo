@@ -94,6 +94,7 @@ struct Tarjeta<Contenido: View>: View {
 struct BarraProgreso: View {
     var valor: Double
     var color: Color = Tema.dorado
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
 
     private var fraccion: CGFloat {
         guard valor.isFinite else { return 0 }
@@ -104,7 +105,11 @@ struct BarraProgreso: View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.white.opacity(0.10))
-                Capsule().fill(color).frame(width: geo.size.width * fraccion)
+                Capsule()
+                    .fill(LinearGradient(colors: [color.opacity(0.62), color],
+                                         startPoint: .leading, endPoint: .trailing))
+                    .frame(width: geo.size.width * fraccion)
+                    .animation(reducirMovimiento ? nil : .smooth(duration: 0.35), value: fraccion)
             }
         }
         .frame(height: 8)
@@ -211,5 +216,82 @@ struct FilaTarea: View {
                 .accessibilityHint(tarea.pendiente ? "Con evidencia" : "")
         }
         .padding(.vertical, 3)
+    }
+}
+
+struct CampoBusquedaDojo: View {
+    let titulo: String
+    @Binding var texto: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(Tema.dorado)
+                .accessibilityHidden(true)
+            TextField(titulo, text: $texto)
+                .textInputAutocapitalization(.never)
+                .submitLabel(.search)
+                .frame(minHeight: 44)
+            if !texto.isEmpty {
+                Button {
+                    texto = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(Tema.tenue)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Borrar búsqueda")
+            }
+        }
+        .padding(.leading, 12)
+        .padding(.trailing, texto.isEmpty ? 12 : 4)
+        .modifier(SuperficieDojo())
+    }
+}
+
+struct MenuFiltroDojo<Valor: Hashable>: View {
+    let titulo: String
+    @Binding var seleccion: Valor
+    let valores: [Valor]
+    let nombre: (Valor) -> String
+
+    var body: some View {
+        Menu {
+            Picker(titulo, selection: $seleccion) {
+                ForEach(valores, id: \.self) { valor in
+                    Text(nombre(valor)).tag(valor)
+                }
+            }
+        } label: {
+            Label(nombre(seleccion), systemImage: "line.3.horizontal.decrease.circle")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Tema.luzOro)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PresionDojo())
+        .modifier(SuperficieDojo())
+        .accessibilityLabel(titulo)
+        .accessibilityValue(nombre(seleccion))
+    }
+}
+
+private struct CifraAnimadaDojo<Valor: Equatable>: ViewModifier {
+    let valor: Valor
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+
+    func body(content: Content) -> some View {
+        content
+            .contentTransition(reducirMovimiento ? .identity : .numericText())
+            .animation(reducirMovimiento ? nil : .smooth(duration: 0.28), value: valor)
+    }
+}
+
+extension View {
+    func cifraAnimada<Valor: Equatable>(_ valor: Valor) -> some View {
+        modifier(CifraAnimadaDojo(valor: valor))
     }
 }

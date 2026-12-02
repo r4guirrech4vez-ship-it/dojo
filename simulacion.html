@@ -25,7 +25,7 @@ body{display:flex;justify-content:center;align-items:flex-start;padding:24px 0}
 .gold{color:#f2bf40}.green{color:#5dd6a0}.red{color:#ff8a8a}
 .num{font-variant-numeric:tabular-nums;font-weight:800}
 .bar{height:8px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:7px}
-.bar i{display:block;height:100%;border-radius:5px;transition:width .7s}
+.bar i{display:block;height:100%;border-radius:5px;transition:width .35s cubic-bezier(.22,.66,.24,1)}
 .req{margin-top:13px;font-size:13px}
 .btn{font:inherit;font-weight:700;font-size:14px;border:none;border-radius:30px;padding:12px 22px;cursor:pointer;color:#fff;background:rgba(255,255,255,.1);transition:transform .12s}
 .btn:active{transform:scale(.95)}
@@ -224,6 +224,23 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--luz);outline-offset
 .profile-rank img{width:76px;height:auto}
 .profile-chart svg{display:block;width:100%;max-width:255px;margin:auto}
 .profile-chart .heat{grid-auto-columns:minmax(0,18px)}
+.filter-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.filter-search{flex:1 1 187px;min-width:0;display:flex;align-items:center;
+  border:1px solid var(--borde);background:var(--superficie);border-radius:12px}
+.filter-search:focus-within{border-color:var(--champan)}
+.filter-search input,.filter-select{min-height:44px;color:#fff;font:inherit;font-size:13px}
+.filter-search input{flex:1;min-width:0;border:0;background:transparent;padding:0 11px;color-scheme:dark}
+.filter-search input:focus-visible{outline:0}
+.filter-search input::-webkit-search-cancel-button{display:none}
+.search-clear{border:0;background:none;color:var(--luz);min-width:44px;min-height:44px;font-size:18px;cursor:pointer}
+.filter-select{max-width:100%;border:1px solid var(--borde);border-radius:12px;background:var(--grafito);
+  padding:0 8px;color:var(--luz);font-weight:600}
+.filter-status:empty{display:none}
+.filter-status{margin-bottom:8px}
+.filter-empty{padding:12px 14px;line-height:1.45}
+.filter-empty .btn,.more-classes{min-height:44px}
+.filter-enter{animation:filter-enter .22s ease-out}
+@keyframes filter-enter{from{opacity:.52;transform:translateY(3px)}}
 @media(max-width:430px){.phone{height:100dvh}.tabs{height:calc(66px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}.scr{bottom:calc(66px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.xp-wave{display:none}}
 </style>
@@ -252,9 +269,9 @@ const statArt = name => `${catalog}/Estadistica${name}.imageset/Metal.png`;
 const html = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const CT=[['Deporte',40,'Academia'],['Estudio',35,'Casa'],['Familia',30,'Parque'],['Hogar',25,'Casa']];
 const S={tab:'hoy',xp:1310,hoy:35,racha:2,cum:7,open:-1,foto:0,gps:0,err:'',cat:0,ses:null,
- t:[{n:'Entrenar jiu jitsu',x:50,lug:'Academia de jiu jitsu',plan:1,d:0},{n:'Ordenar la bodega',x:25,lug:'',plan:1,d:0},{n:'Revisar gastos del mes',x:25,lug:'',plan:1,d:0},{n:'Lavar el auto',x:25,lug:'',plan:0,d:0}],
- lv:[6,5,4,3,4,2,2],form:'',metaJJ:3,reto:false,
- clases:[{tipo:'Clase con gi',min:90,rounds:4,tecnica:'Guardia cerrada'},
+ t:[{n:'Entrenar jiu jitsu',area:'Salud',x:50,lug:'Academia de jiu jitsu',plan:1,d:0},{n:'Ordenar la bodega',area:'Hogar',x:25,lug:'',plan:1,d:0},{n:'Revisar gastos del mes',area:'Finanzas',x:25,lug:'',plan:1,d:0},{n:'Lavar el auto',area:'Hogar',x:25,lug:'',plan:0,d:0}],
+ lv:[6,5,4,3,4,2,2],form:'',metaJJ:3,reto:false,busquedaTarea:'',estadoTarea:'todas',busquedaClase:'',tipoClase:'',limiteClases:20,
+ clases:[{tipo:'Clase con gi',min:90,rounds:4,tecnica:'Guardia cerrada',nota:'Repasar presión y control.'},
          {tipo:'Open mat',min:60,rounds:3,tecnica:'Barrido de tijera'},
          {tipo:'Clase con gi',min:75,rounds:4,tecnica:'Guardia cerrada'}]};
 const AR=[['Disciplina','#f2bf40'],['Salud','#f25a66'],['Familia','#fa8c4d'],['Hogar','#59c79e'],['Trabajo','#599efa'],['Finanzas','#73d973'],['Mente','#ad85fa']];
@@ -358,7 +375,7 @@ function addTask(event) {
   const values = new FormData(event.currentTarget);
   const name = String(values.get('name') ?? '').trim();
   if(!name) return;
-  S.t.unshift({n:name,x:Number(values.get('xp')),lug:'',plan:0,d:0});
+  S.t.unshift({n:name,area:String(values.get('area')),x:Number(values.get('xp')),lug:'',plan:0,d:0});
   S.open=-1;
   S.form='';
   render();
@@ -368,10 +385,102 @@ function addClass(event) {
   const values = new FormData(event.currentTarget);
   const tipo = String(values.get('tipo'));
   const tecnica = String(values.get('tecnica') ?? '').trim();
-  S.clases.unshift({tipo,min:Number(values.get('min')),rounds:Number(values.get('rounds')),tecnica});
+  const nota = String(values.get('nota') ?? '').trim();
+  S.clases.unshift({tipo,min:Number(values.get('min')),rounds:Number(values.get('rounds')),tecnica,nota});
   S.form='';
   render();
 }
+const normaliza = texto => String(texto ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es-CL').trim();
+const coincide = (busqueda, ...campos) => !busqueda || campos.some(campo => normaliza(campo).includes(busqueda));
+
+function controlesFiltro(modo, placeholder, valor, etiqueta, opciones, seleccionado) {
+  return `<div class="filter-controls">
+    <div class="filter-search"><input type="search" id="buscar-${modo}" value="${html(valor)}" placeholder="${placeholder}"
+      aria-label="${placeholder}" oninput="filtrar('${modo}',false)">
+      <button class="search-clear" aria-label="Borrar búsqueda" onclick="limpiarFiltro('${modo}',false)" ${valor?'':'hidden'}>×</button></div>
+    <select class="filter-select" id="filtro-${modo}" aria-label="${etiqueta}" onchange="filtrar('${modo}',true)">
+      ${opciones.map(([value,label])=>`<option value="${html(value)}" ${value===seleccionado?'selected':''}>${html(label)}</option>`).join('')}
+    </select></div>`;
+}
+function filtrar(modo, animar) {
+  const campo=document.getElementById('buscar-'+modo);
+  const seleccion=document.getElementById('filtro-'+modo).value;
+  campo.nextElementSibling.hidden=!campo.value;
+  if(modo==='tareas'){
+    S.busquedaTarea=campo.value;
+    S.estadoTarea=seleccion;
+  }else{
+    S.busquedaClase=campo.value;
+    S.tipoClase=seleccion;
+    S.limiteClases=20;
+  }
+  actualizarResultados(modo,animar);
+}
+function limpiarFiltro(modo, todo=true) {
+  const campo=document.getElementById('buscar-'+modo);
+  campo.value='';
+  if(todo) document.getElementById('filtro-'+modo).selectedIndex=0;
+  filtrar(modo,todo);
+  campo.focus();
+}
+function actualizarResultados(modo,animar=false) {
+  const resultados=document.getElementById('resultados-'+modo);
+  resultados.innerHTML=modo==='tareas'?resultadosTareas():resultadosClases();
+  if(animar) resultados.firstElementChild.classList.add('filter-enter');
+}
+function cuentaResultados(n,singular,plural,activo){
+  return activo?`<p class="mu filter-status" role="status">${n} ${n===1?singular:plural}</p>`:'';
+}
+function resultadosTareas() {
+  const consulta=normaliza(S.busquedaTarea);
+  const encontrados=S.t.map((t,i)=>({t,i}))
+    .filter(({t})=>coincide(consulta,t.n,t.area)
+      && (S.estadoTarea==='todas'||(S.estadoTarea==='pendientes'?!t.d:!!t.d)));
+  const pendientes=encontrados.filter(({t})=>!t.d);
+  const hechas=encontrados.filter(({t})=>t.d);
+  const activo=S.estadoTarea!=='todas'||consulta!=='';
+  return `<div>
+    ${cuentaResultados(encontrados.length,'tarea','tareas',activo)}
+    ${activo&&!encontrados.length?`<section class="card filter-empty"><p class="mu">Sin tareas con estos filtros</p>
+      <button class="btn" onclick="limpiarFiltro('tareas')">Limpiar filtros</button></section>`:''}
+    ${pendientes.length||!activo?`<section class="card module-card"><h2>Pendientes</h2>
+      ${pendientes.length?pendientes.map(({t,i})=>taskRow(t,i)).join(''):'<p class="mu">Sin tareas pendientes.</p>'}
+    </section>`:''}
+    ${hechas.length?`<section class="card module-card"><h2>Completadas</h2>${hechas.map(({t,i})=>taskRow(t,i)).join('')}</section>`:''}</div>`;
+}
+function resultadosClases() {
+  const consulta=normaliza(S.busquedaClase);
+  const encontradas=S.clases.filter(clase=>(
+    !S.tipoClase||clase.tipo===S.tipoClase) && coincide(consulta,clase.tipo,clase.tecnica,clase.nota));
+  return `<div>${cuentaResultados(encontradas.length,'clase','clases',!!consulta||!!S.tipoClase)}
+    <section class="card module-card">
+      ${!encontradas.length?`<p class="mu">Sin clases con estos filtros</p>
+      <button class="btn" onclick="limpiarFiltro('clases')">Limpiar filtros</button>`:''}
+      ${encontradas.slice(0,S.limiteClases).map(c=>`<article class="log-entry">
+        <strong>${html(c.tipo)}</strong><p class="mu">${c.min} min · ${c.rounds} rounds</p>
+        ${c.tecnica?`<p class="mu">${html(c.tecnica)}</p>`:''}
+        ${c.nota?`<p class="mu">${html(c.nota)}</p>`:''}
+      </article>`).join('')}
+      ${encontradas.length>S.limiteClases?
+        `<button class="btn more-classes" onclick="S.limiteClases+=20;actualizarResultados('clases')">Ver más clases</button>`:''}
+    </section></div>`;
+}
+function ajustarMeta(cambio) {
+  const meta=Math.max(1,Math.min(10,S.metaJJ+cambio));
+  if(meta===S.metaJJ) return;
+  S.metaJJ=meta;
+  const conteo=document.getElementById('conteo-semanal');
+  conteo.textContent=S.clases.length+'/'+meta;
+  document.getElementById('meta-semanal').textContent=meta;
+  document.querySelector('#progreso-semanal .bar i').style.width=Math.min(100,S.clases.length/meta*100)+'%';
+  document.getElementById('meta-menos').disabled=meta===1;
+  document.getElementById('meta-mas').disabled=meta===10;
+  conteo.getAnimations().forEach(animacion=>animacion.cancel());
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    conteo.animate([{opacity:.65,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});
+  }
+}
+
 function medal(earned, asset, name, detail, progress='') {
   return `<article class="card medal-tile ${earned?'emphasis':''}">
     <span class="coin ${earned?'':'locked'}" aria-hidden="true">
@@ -419,19 +528,18 @@ ${missions()}
 <div class="req"><div class="row"><span>Consistencia (30 días)</span><span class="sp"></span><span class="mu">${S.cum} / 15 días</span></div>${bar(S.cum/15,'linear-gradient(90deg,#9a6cf2,#c9a6ff)')}</div>
 <button class="btn w" style="margin-top:16px" onclick="document.getElementById('cer').classList.add('on')">Ver ceremonia de ascenso (demo)</button></section>`},
 tareas(){
-  const pendientes=S.t.map((t,i)=>({t,i})).filter(({t})=>!t.d);
-  const hechas=S.t.map((t,i)=>({t,i})).filter(({t})=>t.d);
-  return `${portada('Tareas','Tareas',`<strong class="metric num">${pendientes.length}</strong><p class="mu">Misiones pendientes</p>
+  const pendientes=S.t.filter(t=>!t.d).length;
+  return `${portada('Tareas','Tareas',`<strong class="metric num">${pendientes}</strong><p class="mu">Misiones pendientes</p>
     <button class="btn g" aria-expanded="${S.form==='tarea'}" onclick="signup('tarea')">Nueva tarea</button>`)}
     ${S.form==='tarea'?`<form class="card module-form" onsubmit="addTask(event)">
       <label>Nombre<input name="name" required maxlength="90"></label>
-      <label>Dificultad<select name="xp"><option value="10">Fácil</option><option value="25">Media</option><option value="50">Difícil</option><option value="100">Épica</option></select></label>
+      <label>Área<select name="area" aria-label="Área">${AR.map(([area])=>`<option>${area}</option>`).join('')}</select></label>
+      <label>Dificultad<select name="xp" aria-label="Dificultad"><option value="10">Fácil</option><option value="25">Media</option><option value="50">Difícil</option><option value="100">Épica</option></select></label>
       <button class="btn g" type="submit">Guardar tarea de prueba</button>
     </form>`:''}
-    <section class="card module-card"><h2>Pendientes</h2>
-      ${pendientes.length?pendientes.map(({t,i})=>taskRow(t,i)).join(''):'<p class="mu">Sin tareas pendientes.</p>'}
-    </section>
-    ${hechas.length?`<section class="card module-card"><h2>Completadas</h2>${hechas.map(({t,i})=>taskRow(t,i)).join('')}</section>`:''}
+    ${controlesFiltro('tareas','Buscar por tarea o área',S.busquedaTarea,'Estado de la tarea',
+       [['todas','Todas'],['pendientes','Pendientes'],['completadas','Completadas']],S.estadoTarea)}
+    <div id="resultados-tareas">${resultadosTareas()}</div>
     <p class="mu">Las tareas se planifican la noche anterior. Las creadas el mismo día valen la mitad y, sin evidencia, el 25%.</p>`;
 },
 jiu(){
@@ -442,29 +550,31 @@ jiu(){
     if(tecnica) tecnicas.set(tecnica,(tecnicas.get(tecnica)||0)+1);
   }
   const frecuentes=[...tecnicas].sort((a,b)=>b[1]-a[1]).slice(0,8);
-  return `${backToToday()}${portada('Tatami','Jiu Jitsu',`<strong class="metric num">${clases}/${S.metaJJ}</strong>
+  return `${backToToday()}${portada('Tatami','Jiu Jitsu',`<strong id="conteo-semanal" class="metric num">${clases}/${S.metaJJ}</strong>
     <p class="mu">Clases esta semana</p><button class="btn g" aria-expanded="${S.form==='clase'}" onclick="signup('clase')">Anotar clase</button>`)}
   ${S.form==='clase'?`<form class="card module-form" onsubmit="addClass(event)">
-    <label>Tipo<select name="tipo"><option>Clase con gi</option><option>No gi</option><option>Open mat</option></select></label>
+    <label>Tipo<select name="tipo" aria-label="Tipo"><option>Clase con gi</option><option>No gi</option><option>Open mat</option></select></label>
     <label>Duración en minutos<input name="min" min="1" max="300" type="number" value="60" required></label>
     <label>Rounds<input name="rounds" min="0" max="50" type="number" value="3" required></label>
     <label>Técnica practicada<input name="tecnica" maxlength="60"></label>
+    <label>Nota<input name="nota" maxlength="120"></label>
     <button class="btn g" type="submit">Guardar clase de prueba</button>
   </form>`:''}
   <section class="card module-card">
     <div class="row stepper"><strong class="sp">Meta semanal</strong>
-      <button class="btn" aria-label="Reducir meta" ${S.metaJJ<=1?'disabled':''} onclick="S.metaJJ--;render()">−</button>
-      <strong class="num">${S.metaJJ}</strong>
-      <button class="btn" aria-label="Aumentar meta" ${S.metaJJ>=10?'disabled':''} onclick="S.metaJJ++;render()">+</button>
-    </div>${bar(clases/S.metaJJ,meterGold)}
+      <button id="meta-menos" class="btn" aria-label="Reducir meta" ${S.metaJJ<=1?'disabled':''} onclick="ajustarMeta(-1)">−</button>
+      <strong class="num" id="meta-semanal">${S.metaJJ}</strong>
+      <button id="meta-mas" class="btn" aria-label="Aumentar meta" ${S.metaJJ>=10?'disabled':''} onclick="ajustarMeta(1)">+</button>
+    </div><div id="progreso-semanal">${bar(clases/S.metaJJ,meterGold)}</div>
   </section>
   <div class="stats">${stat(clases,'Este mes')}${stat(horas.toLocaleString('es-CL',{maximumFractionDigits:1}),'Horas de tatami')}${stat('0/0','Finalicé / me finalizaron')}</div>
   <section class="card module-card"><h2>Técnicas más practicadas</h2>${frecuentes.map(([tecnica,total])=>`
     <div class="technique"><div class="row"><h3 class="sp">${html(tecnica)}</h3><span class="mu">${total}×</span></div>
     ${bar(total/frecuentes[0][1],'linear-gradient(90deg,#37628a,#9bc6ec)')}</div>`).join('')}</section>
-  <section class="card module-card"><h2>Bitácora</h2>${S.clases.map(c=>`
-    <article class="log-entry"><strong>${html(c.tipo)}</strong><p class="mu">${c.min} min · ${c.rounds} rounds</p>
-    ${c.tecnica?`<p class="mu">${html(c.tecnica)}</p>`:''}</article>`).join('')}</section>`;
+  <h2 class="lb">Bitácora</h2>
+  ${controlesFiltro('clases','Buscar técnica o nota',S.busquedaClase,'Tipo de clase',
+    [['','Todos los tipos'],...[...new Set(S.clases.map(c=>c.tipo))].sort((a,b)=>a.localeCompare(b,'es-CL')).map(t=>[t,t])],S.tipoClase)}
+  <div id="resultados-clases">${resultadosClases()}</div>`;
 },
 logros(){
   const hechas=S.t.filter(t=>t.d===1).length;

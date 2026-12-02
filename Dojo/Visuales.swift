@@ -195,6 +195,7 @@ struct Dato: View {
             Text(valor)
                 .font(.title3.weight(.semibold))
                 .monospacedDigit()
+                .cifraAnimada(valor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             Text(titulo).font(.caption2).foregroundStyle(Tema.tenue)

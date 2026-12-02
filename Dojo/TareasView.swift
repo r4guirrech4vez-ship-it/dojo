@@ -2,7 +2,18 @@ import SwiftUI
 import SwiftData
 
 struct TareasView: View {
+    private enum Estado: String, CaseIterable {
+        case todas = "Todas"
+        case pendientes = "Pendientes"
+        case completadas = "Completadas"
+        case noRealizadas = "No realizadas"
+        case anuladas = "Anuladas"
+    }
+
     @Environment(\.modelContext) private var context
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+    @State private var estado = Estado.todas
+    @State private var busqueda = ""
     @Query(sort: \TaskItem.createdAt, order: .reverse) private var tareas: [TaskItem]
     @Query private var rutinas: [Rutina]
     @State private var mostrarNueva = false
@@ -13,77 +24,122 @@ struct TareasView: View {
     @State private var tareaNoRealizada: TaskItem?
     @State private var tareaAEliminar: TaskItem?
 
+    private var consulta: String { busqueda.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private var controlaResultados: Bool { estado != .todas || !consulta.isEmpty }
+
+    private func coincide(_ tarea: TaskItem, con texto: String) -> Bool {
+        texto.isEmpty || tarea.title.localizedStandardContains(texto)
+            || tarea.area.nombre.localizedStandardContains(texto)
+    }
+
     private var pendientes: [TaskItem] {
-        tareas.filter { $0.pendiente }.sorted { a, b in
+        tareas.filter(\.pendiente).sorted { a, b in
             (a.dueDate ?? Date.distantFuture) < (b.dueDate ?? Date.distantFuture)
         }
     }
 
     private var completadas: [TaskItem] {
-        Array(tareas.filter { $0.isDone && !$0.anulada }
+        tareas.filter { $0.isDone && !$0.anulada }
             .sorted { ($0.completedAt ?? Date.distantPast) > ($1.completedAt ?? Date.distantPast) }
-            .prefix(30))
     }
 
     private var noRealizadas: [TaskItem] {
-        Array(tareas.filter { $0.noRealizada && !$0.anulada }
+        tareas.filter { $0.noRealizada && !$0.anulada }
             .sorted { ($0.fechaNoRealizada ?? .distantPast) > ($1.fechaNoRealizada ?? .distantPast) }
-            .prefix(30))
     }
 
-    private var anuladas: [TaskItem] {
-        Array(tareas.filter { $0.anulada }.prefix(30))
+    private func resultados(_ tareas: [TaskItem], estado grupo: Estado) -> [TaskItem] {
+        guard estado == .todas || estado == grupo else { return [] }
+        let texto = consulta
+        let encontrados = tareas.filter { coincide($0, con: texto) }
+        if !texto.isEmpty || estado == grupo || grupo == .pendientes { return encontrados }
+        return Array(encontrados.prefix(30))
     }
 
     var body: some View {
-        NavigationStack {
+        let pendientesVisibles = resultados(pendientes, estado: .pendientes)
+        let hechas = resultados(completadas, estado: .completadas)
+        let noHechas = resultados(noRealizadas, estado: .noRealizadas)
+        let anuladas = resultados(tareas.filter(\.anulada), estado: .anuladas)
+        let hayResultados = !pendientesVisibles.isEmpty || !hechas.isEmpty || !noHechas.isEmpty || !anuladas.isEmpty
+        return NavigationStack {
             List {
                 portada
                     .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
 
-                Section {
-                    if pendientes.isEmpty {
-                        Text("Nada pendiente.").foregroundStyle(Tema.tenue)
-                    }
-                    ForEach(pendientes) { tarea in
-                        FilaTarea(tarea: tarea) {
-                            tareaACompletar = tarea
-                        }
-                        .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                            Button { tareaACompletar = tarea } label: { Label("Hecha", systemImage: "checkmark") }
-                                .tint(.green)
-                        }
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button { tareaNoRealizada = tarea } label: { Label("No la hice", systemImage: "xmark.circle") }
-                                .tint(.orange)
-                            if tarea.rutinaClave.isEmpty {
-                                Button { tareaAEliminar = tarea } label: { Label("Eliminar", systemImage: "trash") }
-                                    .tint(.red)
+                filtros
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 5, trailing: 0))
+
+                if controlaResultados && !hayResultados {
+                    Tarjeta {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label("Sin tareas con estos filtros", systemImage: "magnifyingglass")
+                                .font(.subheadline.weight(.semibold))
+                            Button("Limpiar filtros") {
+                                estado = .todas
+                                busqueda = ""
                             }
-                        }
-                        .contextMenu {
-                            Button { tareaACompletar = tarea } label: { Label("Completar", systemImage: "checkmark.circle") }
-                            Button { tareaNoRealizada = tarea } label: { Label("No la hice (con motivo)", systemImage: "xmark.circle") }
-                            if tarea.rutinaClave.isEmpty {
-                                Button(role: .destructive) { tareaAEliminar = tarea } label: { Label("Eliminar (me equivoqué)", systemImage: "trash") }
-                            }
+                            .buttonStyle(PresionDojo())
+                            .font(.footnote.weight(.semibold))
+                            .frame(minHeight: 44)
                         }
                     }
-                } header: {
-                    Text("Pendientes")
-                        .foregroundStyle(Tema.luzOro)
-                } footer: {
-                    Text("Con foto o con prueba privada (cronómetro + GPS): planificada el día anterior 100%, creada el mismo día 50%. Sin prueba: 25%. Desliza a la derecha para completar; a la izquierda para «No la hice» (con motivo) o eliminar si la creaste por error. También puedes mantener presionada.")
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                 }
-                .listRowBackground(Tema.grafito)
 
-                SeccionHabitos(tareas: tareas, rutinas: rutinas)
+                if !controlaResultados || !pendientesVisibles.isEmpty {
+                    Section {
+                        if pendientesVisibles.isEmpty {
+                            Text("Nada pendiente.").foregroundStyle(Tema.tenue)
+                        }
+                        ForEach(pendientesVisibles) { tarea in
+                            FilaTarea(tarea: tarea) {
+                                tareaACompletar = tarea
+                            }
+                            .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                                Button { tareaACompletar = tarea } label: { Label("Hecha", systemImage: "checkmark") }
+                                    .tint(.green)
+                            }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button { tareaNoRealizada = tarea } label: { Label("No la hice", systemImage: "xmark.circle") }
+                                    .tint(.orange)
+                                if tarea.rutinaClave.isEmpty {
+                                    Button { tareaAEliminar = tarea } label: { Label("Eliminar", systemImage: "trash") }
+                                        .tint(.red)
+                                }
+                            }
+                            .contextMenu {
+                                Button { tareaACompletar = tarea } label: { Label("Completar", systemImage: "checkmark.circle") }
+                                Button { tareaNoRealizada = tarea } label: { Label("No la hice (con motivo)", systemImage: "xmark.circle") }
+                                if tarea.rutinaClave.isEmpty {
+                                    Button(role: .destructive) { tareaAEliminar = tarea } label: { Label("Eliminar (me equivoqué)", systemImage: "trash") }
+                                }
+                            }
+                        }
+                    } header: {
+                        Text("Pendientes")
+                            .foregroundStyle(Tema.luzOro)
+                    } footer: {
+                        Text("Con foto o con prueba privada (cronómetro + GPS): planificada el día anterior 100%, creada el mismo día 50%. Sin prueba: 25%. Desliza a la derecha para completar; a la izquierda para «No la hice» (con motivo) o eliminar si la creaste por error. También puedes mantener presionada.")
+                    }
+                    .listRowBackground(Tema.grafito)
 
-                if !completadas.isEmpty {
+                }
+
+                if !controlaResultados {
+                    SeccionHabitos(tareas: tareas, rutinas: rutinas)
+                }
+
+                if !hechas.isEmpty {
                     Section("Completadas") {
-                        ForEach(completadas) { tarea in
+                        ForEach(hechas) { tarea in
                             FilaTarea(tarea: tarea) {}
                                 .contentShape(Rectangle())
                                 .onTapGesture { tareaDetalle = tarea }
@@ -95,9 +151,9 @@ struct TareasView: View {
                     .listRowBackground(Tema.grafito)
                 }
 
-                if !noRealizadas.isEmpty {
+                if !noHechas.isEmpty {
                     Section("No realizadas") {
-                        ForEach(noRealizadas) { tarea in
+                        ForEach(noHechas) { tarea in
                             FilaTarea(tarea: tarea) {}
                         }
                     }
@@ -115,6 +171,7 @@ struct TareasView: View {
                     .listRowBackground(Tema.grafito)
                 }
             }
+            .animation(reducirMovimiento ? nil : .smooth(duration: 0.24), value: estado)
             .scrollContentBackground(.hidden)
             .background(Tema.fondo.ignoresSafeArea())
             .navigationTitle("Tareas")
@@ -172,14 +229,23 @@ struct TareasView: View {
         }
     }
 
+    private var filtros: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            CampoBusquedaDojo(titulo: "Buscar por tarea o área", texto: $busqueda)
+            MenuFiltroDojo(titulo: "Estado de la tarea", seleccion: $estado, valores: Estado.allCases) { $0.rawValue }
+        }
+    }
+
     private var portada: some View {
-        PortadaModulo(imagen: "ModuloTareas") {
+        let total = tareas.filter(\.pendiente).count
+        return PortadaModulo(imagen: "ModuloTareas") {
             VStack(alignment: .leading, spacing: 7) {
                 Text("Misiones pendientes")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Tema.luzOro)
-                Text(Formato.numero(pendientes.count))
+                Text(Formato.numero(total))
                     .font(.largeTitle.weight(.bold).monospacedDigit())
+                    .cifraAnimada(total)
                 Button {
                     mostrarNueva = true
                 } label: {

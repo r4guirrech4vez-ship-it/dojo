@@ -3,6 +3,7 @@ import SwiftData
 
 struct PerfilView: View {
     @Query(sort: \XPEvent.date, order: .reverse) private var eventos: [XPEvent]
+    @AppStorage("inicio") private var inicio: Double = 0
     @AppStorage("rango") private var rangoGuardado: Int = 0
     @State private var ceremonia: Rango?
 
@@ -11,110 +12,17 @@ struct PerfilView: View {
     var body: some View {
         Group {
             ScrollView {
-                VStack(spacing: 14) {
+                LazyVStack(spacing: Tema.separacion) {
                     TarjetaIdentidad()
 
-                    NavigationLink {
-                        XPPorDiaView()
-                    } label: {
-                        Tarjeta {
-                            HStack {
-                                Label("XP día por día (de dónde sale cada punto)", systemImage: "list.bullet.rectangle.fill")
-                                    .foregroundStyle(.white)
-                                Spacer()
-                                Image(systemName: "chevron.right").foregroundStyle(Tema.tenue)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-
-                    NavigationLink {
-                        RevisionSemanalView()
-                    } label: {
-                        Tarjeta {
-                            HStack {
-                                Label("Revisión semanal", systemImage: "chart.line.text.clipboard")
-                                    .foregroundStyle(.white)
-                                Spacer()
-                                Image(systemName: "chevron.right").foregroundStyle(Tema.tenue)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-
-                    NavigationLink {
-                        AutomaticoView()
-                    } label: {
-                        Tarjeta {
-                            HStack {
-                                Label("Registro automático (Salud, lugares, Siri)", systemImage: "wand.and.stars")
-                                    .foregroundStyle(.white)
-                                Spacer()
-                                Image(systemName: "chevron.right").foregroundStyle(Tema.tenue)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-
-                    NavigationLink {
-                        LugaresView()
-                    } label: {
-                        Tarjeta {
-                            HStack {
-                                Label("Mis lugares (casa, academia, oficina)", systemImage: "mappin.and.ellipse")
-                                    .foregroundStyle(.white)
-                                Spacer()
-                                Image(systemName: "chevron.right").foregroundStyle(Tema.tenue)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-
-                    NavigationLink {
-                        AvisosView()
-                    } label: {
-                        Tarjeta {
-                            HStack {
-                                Label("Avisos y alarmas", systemImage: "alarm.waves.left.and.right.fill")
-                                    .foregroundStyle(.white)
-                                Spacer()
-                                Image(systemName: "chevron.right").foregroundStyle(Tema.tenue)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-
-                    NavigationLink {
-                        RespaldoView()
-                    } label: {
-                        Tarjeta {
-                            HStack {
-                                Label("Respaldo (automático diario)", systemImage: "externaldrive.fill.badge.icloud")
-                                    .foregroundStyle(.white)
-                                Spacer()
-                                Image(systemName: "chevron.right").foregroundStyle(Tema.tenue)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-
-                    Tarjeta {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Label(DatosWidget.grupoFunciona ? "Widgets conectados" : "Widgets sin conexión",
-                                  systemImage: DatosWidget.grupoFunciona ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                                .foregroundStyle(DatosWidget.grupoFunciona ? Color.green : Color.orange)
-                            Text("Grupo: \(DatosWidget.grupo)").font(.caption2).foregroundStyle(Tema.tenue)
-                            let perfil = DatosWidget.gruposDelPerfil()
-                            Text(perfil.isEmpty ? "El perfil de instalación no trae grupos." : "Perfil: \(perfil.joined(separator: ", "))")
-                                .font(.caption2).foregroundStyle(Tema.tenue)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                    resumen
 
                     TituloSeccion(texto: "Tu perfil de disciplina")
                     Tarjeta {
                         RadarAtributos(eventos: eventos)
                     }
+
+                    camino
 
                     TituloSeccion(texto: "Consistencia · últimas 12 semanas")
                     Tarjeta {
@@ -131,21 +39,6 @@ struct PerfilView: View {
                         VStack(spacing: 14) {
                             ForEach(Area.allCases) { area in
                                 FilaAtributo(area: area, xp: Game.xp(de: area, en: eventos))
-                            }
-                        }
-                    }
-
-                    TituloSeccion(texto: "El camino · toca un cinturón para ver su ceremonia")
-                    Tarjeta {
-                        VStack(spacing: 12) {
-                            ForEach(Cinturon.allCases, id: \.rawValue) { cinturon in
-                                Button {
-                                    ceremonia = Rango(indice: cinturon.rawValue * 5)
-                                } label: {
-                                    FilaCamino(cinturon: cinturon, rangoActual: rangoGuardado)
-                                        .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
                             }
                         }
                     }
@@ -167,13 +60,113 @@ struct PerfilView: View {
                 }
                 .padding(16)
             }
-            .background(FondoAnimado())
+            .background(Tema.fondo.ignoresSafeArea())
             .navigationTitle("Perfil")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        ScrollView { ajustes.padding(Tema.margen) }
+                            .background(Tema.fondo.ignoresSafeArea())
+                            .navigationTitle("Ajustes y conexiones")
+                            .navigationBarTitleDisplayMode(.inline)
+                    } label: {
+                        Image(systemName: "gearshape")
+                            .accessibilityLabel("Ajustes y conexiones")
+                    }
+                }
+            }
         }
         .fullScreenCover(item: $ceremonia) { r in
             AscensoView(rango: r, vistaPrevia: true)
         }
     }
+
+    private var resumen: some View {
+        let progreso = Game.progreso(events: eventos, inicio: Date(timeIntervalSince1970: inicio))
+        return HStack(spacing: 4) {
+            Dato(valor: Formato.numero(progreso.diasEnCamino + 1), titulo: "Día en el camino", icono: "calendar", integrado: true)
+            Dato(valor: Formato.numero(progreso.xpTotal), titulo: "XP total", icono: "star.fill", arte: "EstadisticaXP")
+            Dato(valor: Formato.numero(progreso.racha), titulo: "Racha", icono: "flame.fill", arte: "EstadisticaRacha")
+        }
+        .padding(.horizontal, 4)
+        .modifier(SuperficieDojo(destacada: true))
+    }
+
+    private var camino: some View {
+        Tarjeta(destacada: true) {
+            DisclosureGroup {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Toca un cinturón para ver su ceremonia.")
+                        .font(.caption).foregroundStyle(Tema.tenue)
+                    ForEach(Cinturon.allCases, id: \.rawValue) { cinturon in
+                        Button {
+                            ceremonia = Rango(indice: cinturon.rawValue * 5)
+                        } label: {
+                            FilaCamino(cinturon: cinturon, rangoActual: rangoGuardado)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(PresionDojo())
+                    }
+                }
+                .padding(.top, 10)
+            } label: {
+                Label("El camino", systemImage: "point.bottomleft.forward.to.point.topright.scurvepath")
+                    .font(.headline)
+                    .foregroundStyle(Tema.luzOro)
+            }
+        }
+    }
+
+    private var ajustes: some View {
+        Tarjeta {
+            VStack(alignment: .leading, spacing: 0) {
+                enlace("XP día por día", icono: "list.bullet.rectangle.fill") { XPPorDiaView() }
+                Divider()
+                enlace("Revisión semanal", icono: "chart.line.text.clipboard") { RevisionSemanalView() }
+                Divider()
+                enlace("Registro automático (Salud, lugares, Siri)", icono: "wand.and.stars") { AutomaticoView() }
+                Divider()
+                enlace("Mis lugares (casa, academia, oficina)", icono: "mappin.and.ellipse") { LugaresView() }
+                Divider()
+                enlace("Avisos y alarmas", icono: "alarm.waves.left.and.right.fill") { AvisosView() }
+                Divider()
+                enlace("Respaldo automático diario", icono: "externaldrive.fill.badge.icloud") { RespaldoView() }
+                Divider()
+                VStack(alignment: .leading, spacing: 4) {
+                    Label(DatosWidget.grupoFunciona ? "Widgets conectados" : "Widgets sin conexión",
+                          systemImage: DatosWidget.grupoFunciona ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                        .foregroundStyle(DatosWidget.grupoFunciona ? Tema.jade : .orange)
+                    Text("Grupo: \(DatosWidget.grupo)").font(.caption2).foregroundStyle(Tema.tenue)
+                    let perfil = DatosWidget.gruposDelPerfil()
+                    Text(perfil.isEmpty ? "El perfil de instalación no trae grupos." : "Perfil: \(perfil.joined(separator: ", "))")
+                        .font(.caption2).foregroundStyle(Tema.tenue)
+                }
+                .padding(.top, 12)
+            }
+        }
+    }
+
+    private func enlace<Destino: View>(_ titulo: String, icono: String,
+                                       @ViewBuilder destino: () -> Destino) -> some View {
+        NavigationLink(destination: destino) {
+            HStack(spacing: 10) {
+                Image(systemName: icono)
+                    .foregroundStyle(Tema.dorado)
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
+                Text(titulo).font(.subheadline).foregroundStyle(.white)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.caption).foregroundStyle(Tema.tenue)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PresionDojo())
+    }
+
 }
 
 struct FilaAtributo: View {

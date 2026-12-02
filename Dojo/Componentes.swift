@@ -51,6 +51,29 @@ struct PresionDojo: ButtonStyle {
     }
 }
 
+struct BotonPrincipalDojo: ButtonStyle {
+    @Environment(\.isEnabled) private var habilitado
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Tema.fondo)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 44)
+            .background {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(LinearGradient(colors: [Tema.luzOro, Tema.dorado, Color(red: 0.72, green: 0.48, blue: 0.24)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .brightness(configuration.isPressed ? 0.08 : 0)
+            }
+            .opacity(habilitado ? 1 : 0.46)
+            .scaleEffect(configuration.isPressed && !reducirMovimiento ? 0.98 : 1)
+            .animation(reducirMovimiento ? nil : .snappy(duration: 0.22), value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, pulsado in pulsado }
+    }
+}
+
 struct Tarjeta<Contenido: View>: View {
     let destacada: Bool
     let contenido: Contenido
@@ -125,33 +148,44 @@ struct FilaTarea: View {
     let tarea: TaskItem
     let alCompletar: () -> Void
 
+    private var estado: (icono: String, color: Color) {
+        if tarea.anulada { return ("arrow.uturn.backward.circle.fill", .red) }
+        if tarea.noRealizada { return ("xmark.circle.fill", .orange) }
+        if tarea.isDone { return ("checkmark.circle.fill", Tema.jade) }
+        return ("circle", tarea.area.color)
+    }
+
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 9) {
             Button(action: alCompletar) {
-                Image(systemName: tarea.isDone ? "checkmark.circle.fill" : "circle")
-                    .font(.title2)
-                    .foregroundStyle(tarea.isDone ? Color.green : tarea.area.color)
+                Image(systemName: estado.icono)
+                    .font(.title3.weight(.medium))
+                    .foregroundStyle(estado.color)
+                    .frame(width: 35, height: 35)
+                    .background(estado.color.opacity(0.10), in: Circle())
+                    .overlay { Circle().strokeBorder(estado.color.opacity(0.24)) }
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(!tarea.pendiente)
+            .accessibilityLabel("Completar \(tarea.title)")
+            .accessibilityHidden(!tarea.pendiente)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(tarea.title)
+                    .font(.subheadline.weight(.semibold))
                     .strikethrough(!tarea.pendiente, color: tarea.anulada ? .red : (tarea.noRealizada ? .orange : nil))
                     .foregroundStyle(!tarea.pendiente ? Tema.tenue : Color.white)
-                HStack(spacing: 8) {
+                DisposicionFlujo(espacio: 5) {
                     Label(tarea.area.nombre, systemImage: tarea.area.icono)
-                    if tarea.anulada {
-                        Text("Anulada: \(tarea.motivoAnulacion)").foregroundStyle(.red)
-                    } else if tarea.noRealizada {
-                        Text("No realizada: \(tarea.motivoNoRealizada)").foregroundStyle(.orange).lineLimit(1)
-                    } else if tarea.isDone {
+                    if tarea.isDone && !tarea.anulada {
                         Image(systemName: tarea.foto != nil ? "camera.fill" : (tarea.pruebaMinutos > 0 ? "lock.shield.fill" : "camera.metering.unknown"))
                             .foregroundStyle(tarea.foto != nil || tarea.pruebaMinutos > 0 ? Color.green : Color.orange)
-                    } else if let inicio = tarea.pruebaInicio {
+                    } else if tarea.pendiente, let inicio = tarea.pruebaInicio {
                         Label { Text(inicio, style: .timer) } icon: { Image(systemName: "stopwatch.fill") }
                             .foregroundStyle(.green)
-                    } else if tarea.planificada() {
+                    } else if tarea.pendiente, tarea.planificada() {
                         Label("Planificada", systemImage: "calendar.badge.checkmark").foregroundStyle(.green)
                     }
                     if let fecha = tarea.dueDate, tarea.pendiente {
@@ -160,12 +194,22 @@ struct FilaTarea: View {
                 }
                 .font(.caption)
                 .foregroundStyle(Tema.tenue)
+                if tarea.anulada {
+                    Text("Anulada: \(tarea.motivoAnulacion)").font(.caption).foregroundStyle(.red)
+                } else if tarea.noRealizada {
+                    Text("No realizada: \(tarea.motivoNoRealizada)").font(.caption).foregroundStyle(.orange)
+                }
             }
-            Spacer()
+            Spacer(minLength: 0)
             Text(tarea.noRealizada ? "—" : (tarea.isDone || tarea.anulada ? "+\(tarea.xpOtorgada) XP" : "hasta +\(Game.xpTarea(tarea, conFoto: true)) XP"))
                 .font(.caption.weight(.semibold).monospacedDigit())
                 .foregroundStyle(tarea.anulada ? Tema.tenue : Tema.dorado)
                 .strikethrough(tarea.anulada)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 4)
+                .background(Tema.dorado.opacity(0.09), in: RoundedRectangle(cornerRadius: 7))
+                .accessibilityHint(tarea.pendiente ? "Con evidencia" : "")
         }
+        .padding(.vertical, 3)
     }
 }

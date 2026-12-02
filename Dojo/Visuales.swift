@@ -178,6 +178,7 @@ struct Dato: View {
     let icono: String
     var color: Color = Tema.dorado
     var arte: String? = nil
+    var integrado = false
 
     var body: some View {
         VStack(spacing: 4) {
@@ -201,7 +202,7 @@ struct Dato: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
         .background {
-            if arte == nil {
+            if arte == nil && !integrado {
                 Color.clear.modifier(SuperficieDojo())
             }
         }
@@ -240,7 +241,6 @@ struct RadarShape: Shape {
 
 struct RadarAtributos: View {
     let eventos: [XPEvent]
-    private let lado: CGFloat = 210
 
     private var niveles: [Int] {
         Area.allCases.map { Game.nivel(xp: Game.xp(de: $0, en: eventos)) }
@@ -251,7 +251,7 @@ struct RadarAtributos: View {
         return niveles.map { Double($0) / tope }
     }
 
-    private func posicion(_ i: Int, factor: Double) -> CGPoint {
+    private func posicion(_ i: Int, factor: Double, lado: CGFloat) -> CGPoint {
         let n = Double(Area.allCases.count)
         let angulo = -Double.pi / 2 + 2 * Double.pi * Double(i) / n
         let r = Double(lado) / 2 * factor
@@ -260,34 +260,37 @@ struct RadarAtributos: View {
 
     var body: some View {
         let areas = Area.allCases
-        ZStack {
-            ForEach([0.25, 0.5, 0.75, 1.0], id: \.self) { f in
-                RadarShape(valores: Array(repeating: f, count: areas.count))
-                    .stroke(Color.white.opacity(0.10), lineWidth: 1)
-            }
-            RadarShape(valores: valores)
-                .fill(
-                    LinearGradient(colors: [Tema.dorado.opacity(0.55), Color(red: 1.0, green: 0.45, blue: 0.25).opacity(0.35)],
-                                   startPoint: .top, endPoint: .bottom)
-                )
-            RadarShape(valores: valores)
-                .stroke(Tema.dorado, lineWidth: 2)
-                .shadow(color: Tema.dorado.opacity(0.7), radius: 8)
-            ForEach(0..<areas.count, id: \.self) { i in
-                VStack(spacing: 1) {
-                    Image(systemName: areas[i].icono)
-                        .font(.caption)
-                        .foregroundStyle(areas[i].color)
-                    Text("\(niveles[i])")
-                        .font(.caption2.weight(.bold))
-                        .monospacedDigit()
+        GeometryReader { espacio in
+            let lado = max(1, min(210, espacio.size.width - 54))
+            ZStack {
+                ForEach([0.25, 0.5, 0.75, 1.0], id: \.self) { f in
+                    RadarShape(valores: Array(repeating: f, count: areas.count))
+                        .stroke(Color.white.opacity(0.10), lineWidth: 1)
                 }
-                .position(posicion(i, factor: 1.2))
+                RadarShape(valores: valores)
+                    .fill(
+                        LinearGradient(colors: [Tema.dorado.opacity(0.55), Color(red: 1.0, green: 0.45, blue: 0.25).opacity(0.35)],
+                                       startPoint: .top, endPoint: .bottom)
+                    )
+                RadarShape(valores: valores)
+                    .stroke(Tema.dorado, lineWidth: 2)
+                    .shadow(color: Tema.dorado.opacity(0.7), radius: 8)
+                ForEach(0..<areas.count, id: \.self) { i in
+                    VStack(spacing: 1) {
+                        Image(systemName: areas[i].icono)
+                            .font(.caption)
+                            .foregroundStyle(areas[i].color)
+                        Text("\(niveles[i])")
+                            .font(.caption2.weight(.bold))
+                            .monospacedDigit()
+                    }
+                    .position(posicion(i, factor: 1.2, lado: lado))
+                }
             }
+            .frame(width: lado, height: lado)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(width: lado, height: lado)
-        .padding(34)
-        .frame(maxWidth: .infinity)
+        .frame(height: 256)
     }
 }
 
@@ -311,15 +314,19 @@ struct MapaConsistencia: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            LazyHGrid(rows: Array(repeating: GridItem(.fixed(18), spacing: 5), count: 7), spacing: 5) {
-                ForEach(dias, id: \.self) { dia in
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(color(porDia[dia] ?? 0))
-                        .frame(width: 18, height: 18)
+            GeometryReader { marco in
+                let lado = max(1, min(18, (marco.size.width - 55) / 12))
+                LazyHGrid(rows: Array(repeating: GridItem(.fixed(lado), spacing: 5), count: 7), spacing: 5) {
+                    ForEach(dias, id: \.self) { dia in
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .fill(color(porDia[dia] ?? 0))
+                            .frame(width: lado, height: lado)
+                    }
                 }
+                .frame(height: 7 * lado + 30)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(height: 7 * 18 + 6 * 5)
-            .frame(maxWidth: .infinity)
+            .frame(height: 156)
 
             HStack(spacing: 6) {
                 Text("Menos").font(.caption2).foregroundStyle(Tema.tenue)

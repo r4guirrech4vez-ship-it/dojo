@@ -169,3 +169,42 @@ struct CelebracionXP: View {
         .allowsHitTesting(false)
     }
 }
+
+struct PortadaModulo<Contenido: View>: View {
+    let imagen: String
+    @ViewBuilder var contenido: () -> Contenido
+
+    var body: some View {
+        let forma = RoundedRectangle(cornerRadius: Tema.radio, style: .continuous)
+        contenido()
+            .padding(Tema.margen)
+            .frame(maxWidth: .infinity, minHeight: 150, alignment: .bottomLeading)
+            .background {
+                GeometryReader { marco in
+                    Image(imagen)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: marco.size.width, height: marco.size.height, alignment: .trailing)
+                        .overlay {
+                            LinearGradient(colors: [.black.opacity(0.91), .black.opacity(0.45), .clear],
+                                           startPoint: .leading, endPoint: .trailing)
+                        }
+                        .overlay(alignment: .bottom) {
+                            LinearGradient(colors: [.clear, Tema.fondo.opacity(0.65)],
+                                           startPoint: .top, endPoint: .bottom)
+                        }
+                        .clipped()
+                }
+                .accessibilityHidden(true)
+            }
+            .clipShape(forma)
+            .overlay {
+                forma.strokeBorder(
+                    LinearGradient(colors: [Tema.dorado.opacity(0.58), Tema.borde, Tema.bronce.opacity(0.56)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+                )
+                .allowsHitTesting(false)
+            }
+            .shadow(color: .black.opacity(0.47), radius: 12, y: 6)
+    }
+}

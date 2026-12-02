@@ -329,21 +329,29 @@ struct JiuJitsuView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 14) {
-                Tarjeta {
-                    VStack(spacing: 12) {
-                        AnilloMeta(valor: Double(clasesSemana), meta: Double(max(1, m.d.metaClasesSemana)), color: Tema.dorado,
-                                   titulo: "\(clasesSemana)/\(m.d.metaClasesSemana)", subtitulo: "clases esta semana")
-                            .frame(height: 150)
-                            .girable3D()
-                        Stepper("Meta: \(m.d.metaClasesSemana) clases por semana", value: $m.d.metaClasesSemana, in: 1...10)
-                            .font(.subheadline)
+            LazyVStack(spacing: Tema.separacion) {
+                PortadaModulo(imagen: "ModuloTatami") {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("Clases esta semana")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(Tema.luzOro)
+                        Text("\(clasesSemana)/\(m.d.metaClasesSemana)")
+                            .font(.largeTitle.weight(.bold).monospacedDigit())
                         Button {
                             anotando = true
                         } label: {
-                            Label("Anotar clase", systemImage: "figure.martial.arts").frame(maxWidth: .infinity)
+                            Label("Anotar clase", systemImage: "plus")
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(BotonPrincipalDojo())
+                    }
+                }
+
+                Tarjeta {
+                    VStack(spacing: 11) {
+                        Stepper("Meta semanal: \(m.d.metaClasesSemana)", value: $m.d.metaClasesSemana, in: 1...10)
+                            .font(.subheadline)
+                        BarraProgreso(valor: Double(clasesSemana) / Double(max(1, m.d.metaClasesSemana)))
+                            .accessibilityHidden(true)
                     }
                 }
 
@@ -363,15 +371,22 @@ struct JiuJitsuView: View {
                     }
                 }
 
-                if !m.tecnicasFrecuentes.isEmpty {
+                let tecnicas = Array(m.tecnicasFrecuentes.prefix(8))
+                if let maxima = tecnicas.map(\.veces).max() {
                     TituloSeccion(texto: "Técnicas más practicadas")
                     Tarjeta {
-                        VStack(spacing: 8) {
-                            ForEach(Array(m.tecnicasFrecuentes.prefix(8))) { t in
-                                HStack {
-                                    Text(t.nombre).foregroundStyle(.white)
-                                    Spacer()
-                                    Text("\(t.veces)×").font(.caption.monospacedDigit()).foregroundStyle(Tema.tenue)
+                        VStack(alignment: .leading, spacing: 12) {
+                            ForEach(tecnicas) { tecnica in
+                                VStack(alignment: .leading, spacing: 6) {
+                                    HStack {
+                                        Text(tecnica.nombre).font(.subheadline.weight(.medium))
+                                        Spacer()
+                                        Text("\(tecnica.veces)×").font(.caption.monospacedDigit())
+                                            .foregroundStyle(Tema.tenue)
+                                    }
+                                    BarraProgreso(valor: Double(tecnica.veces) / Double(max(1, maxima)),
+                                                  color: Color(red: 0.42, green: 0.66, blue: 0.87))
+                                        .accessibilityHidden(true)
                                 }
                             }
                         }
@@ -386,7 +401,8 @@ struct JiuJitsuView: View {
                     } else {
                         VStack(alignment: .leading, spacing: 12) {
                             ForEach(m.d.clases.prefix(20)) { c in
-                                VStack(alignment: .leading, spacing: 3) {
+                                if c.id != m.d.clases.first?.id { Divider().overlay(Tema.borde) }
+                                VStack(alignment: .leading, spacing: 5) {
                                     HStack {
                                         Text(c.tipo).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
                                         Text(String(repeating: "★", count: max(0, min(5, c.sensacion)))).font(.caption).foregroundStyle(Tema.dorado)
@@ -407,8 +423,9 @@ struct JiuJitsuView: View {
             }
             .padding(16)
         }
-        .background(FondoAnimado())
-        .navigationTitle("Jiu jitsu")
+        .background(Tema.fondo.ignoresSafeArea())
+        .navigationTitle("Jiu Jitsu")
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $anotando) { NuevaClaseView() }
     }
 }
@@ -853,6 +870,7 @@ struct LogrosView: View {
     @Query private var vicios: [Vice]
     @Query private var eventos: [XPEvent]
     @AppStorage("inicio") private var inicio: Double = 0
+    @Environment(\.dynamicTypeSize) private var tipoLetra
     @State private var elegirReto = false
 
     private var logros: [Logro] {
@@ -886,8 +904,22 @@ struct LogrosView: View {
 
     var body: some View {
         let lista = logros
+        let ganados = lista.filter(\.logrado)
+        let destacado = ganados.last
         ScrollView {
-            VStack(spacing: 14) {
+            LazyVStack(spacing: Tema.separacion) {
+                PortadaModulo(imagen: "ModuloLogros") {
+                    VStack(alignment: .leading, spacing: 5) {
+                        MedallonDojo(icono: destacado?.icono ?? "trophy.fill", desbloqueado: destacado != nil)
+                            .frame(width: 55, height: 55)
+                        if let destacado {
+                            Text(destacado.id).font(.title3.weight(.semibold))
+                        }
+                        Text("\(ganados.count) de \(lista.count) medallas")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(Tema.luzOro)
+                    }
+                }
                 TituloSeccion(texto: "Retos activos")
                 let activos = m.d.retos.filter { !$0.completado && !$0.vencido }
                 if activos.isEmpty {
@@ -917,10 +949,11 @@ struct LogrosView: View {
                 } label: {
                     Label("Empezar un reto", systemImage: "flag.checkered").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(BotonPrincipalDojo())
 
-                TituloSeccion(texto: "Logros · \(lista.filter(\.logrado).count) de \(lista.count)")
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+                TituloSeccion(texto: "Medallas")
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8),
+                                         count: tipoLetra.isAccessibilitySize ? 2 : 3), spacing: 8) {
                     ForEach(lista) { l in MedallaLogro(logro: l) }
                 }
 
@@ -941,8 +974,9 @@ struct LogrosView: View {
             }
             .padding(16)
         }
-        .background(FondoAnimado(color: Color(red: 1.0, green: 0.55, blue: 0.20)))
+        .background(Tema.fondo.ignoresSafeArea())
         .navigationTitle("Logros y retos")
+        .navigationBarTitleDisplayMode(.inline)
         .onAppear { m.revisarRetos(en: context) }
         .confirmationDialog("Elige un reto", isPresented: $elegirReto, titleVisibility: .visible) {
             ForEach(TipoReto.allCases.filter { t in !m.d.retos.contains { $0.tipo == t && !$0.completado && !$0.vencido } }) { t in
@@ -961,15 +995,22 @@ struct MedallaLogro: View {
         VStack(spacing: 6) {
             MedallonDojo(icono: logro.icono, desbloqueado: logro.logrado)
                 .frame(width: 64, height: 64)
-            Text(logro.id).font(.caption.weight(.semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-            Text(logro.logrado ? logro.detalle : "\(min(logro.valor, logro.meta))/\(logro.meta)")
-                .font(.caption2).foregroundStyle(Tema.tenue).lineLimit(2).multilineTextAlignment(.center)
+            Text(logro.id).font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white).multilineTextAlignment(.center)
+                .lineLimit(2).minimumScaleFactor(0.78)
+            Text(logro.detalle)
+                .font(.caption2).foregroundStyle(Tema.tenue).multilineTextAlignment(.center)
+            if !logro.logrado {
+                Text("\(min(logro.valor, logro.meta))/\(logro.meta)")
+                    .font(.caption2.weight(.medium).monospacedDigit())
+                    .foregroundStyle(Tema.dorado)
+            }
         }
+        .padding(8)
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 10)
-        .modifier(SuperficieDojo())
+        .modifier(SuperficieDojo(destacada: logro.logrado))
         .accessibilityElement(children: .combine)
-        .accessibilityValue(logro.logrado ? "Desbloqueada" : "Bloqueada")
+        .accessibilityHint(logro.logrado ? "Desbloqueada" : "Bloqueada")
     }
 }
 

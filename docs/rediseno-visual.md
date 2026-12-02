@@ -38,3 +38,18 @@ La comparativa web muestra el piloto inicial a la izquierda y V2 a la derecha.
 - La escena separa el dojo, las brasas y el primer plano de sakura. Las capas se desplazan a ritmos distintos al hacer scroll. La barra de pestañas nativa mantiene sus destinos y resalta la selección. La llama, estrella y escudo provienen de imágenes independientes.
 - Se añadieron un JPEG de 336 × 430 para Sensei, un PNG transparente de 320 × 398 para sakura y tres PNG transparentes de 112 × 112 para las estadísticas. Suman unos 189 KiB. Reducir movimiento detiene el paralaje y las transiciones. Las partículas nativas se actualizan como máximo a 24 fps durante un intervalo breve y se pausan en segundo plano. Falta medir el objetivo de 60 FPS y el consumo en iPhone.
 - En Chromium se verificaron los recursos, cinco anchos, el arco con XP negativa, cero, parcial y por encima de la meta, la celebración al pasar de 85 a 110 XP, el acceso a requisitos, la ceremonia de demostración y el modo de movimiento reducido.
+
+## Tareas, Jiu Jitsu, Logros y Perfil
+
+Las cuatro pantallas siguen la paleta del piloto y comparten una portada con ilustración generada, controles nativos y texto sobre una capa oscura. Las cuatro escenas JPEG de 960 × 540 suman 317 KiB.
+
+![Tareas, Jiu Jitsu, Logros y Perfil en la simulación web](pantallas-modulos.jpg)
+
+[Comparativa web de Tareas y Perfil antes y después](modulos-antes-despues.jpg). La versión anterior aparece a la izquierda en ambas filas.
+
+- **Tareas** muestra el número de pendientes y abre la creación desde la portada. Las filas distinguen el estado, el contexto y el XP. El listado conserva los gestos de completar, no realizada, eliminar y anular, así como horarios fijos, hábitos y evidencia.
+- **Jiu Jitsu** reúne registro y meta semanal, sesiones, horas de tatami, finalizaciones y bitácora. Las barras de técnicas representan frecuencia relativa a la técnica más practicada.
+- **Logros** presenta el total de medallas y distingue las desbloqueadas del progreso pendiente. Los retos conservan el selector, sus plazos, el premio y el historial.
+- **Perfil** abre con la identidad, el cinturón y el resumen del camino. El radar y el mapa de consistencia se adaptan al ancho. El botón de ajustes reúne la revisión, el registro automático, los lugares, los avisos, el respaldo y el estado de los widgets.
+- **Simulación web** añade Jiu Jitsu y Logros como accesos de Hoy. Las tareas, las clases y el reto creados allí usan datos de prueba y viven solo durante la sesión del navegador.
+- **Validación web** comprobó la creación de una tarea y la evidencia simulada, la meta y bitácora de Jiu Jitsu, los estados de medallas, el reto de prueba, el acceso de Perfil a los requisitos y el ancho de las vistas a 320, 390, 430, 450 y 1280 px.

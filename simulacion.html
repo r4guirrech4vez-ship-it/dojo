@@ -175,6 +175,55 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--luz);outline-offset
 .medallion{width:64px;height:64px;object-fit:contain}
 .cer{background:radial-gradient(circle at 50% 35%,#533416f2,var(--obsidiana) 68%)}
 .cer .belt img{display:block;width:100%;height:auto}
+.module-hero{position:relative;isolation:isolate;min-height:165px;display:flex;flex-direction:column;
+  justify-content:flex-end;align-items:flex-start;gap:7px;padding:16px;margin-bottom:13px;overflow:hidden}
+.module-hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(90deg,#0a0908ef,#0a090875 58%,transparent),
+    linear-gradient(0deg,#0a0908ae,transparent 70%),var(--scene) center right / cover no-repeat}
+.module-hero h1{font-size:25px;line-height:1.13}
+.module-hero .metric{font-size:36px;line-height:1}
+.module-hero .btn{border-radius:10px;min-height:44px}
+.module-hero .mu{color:var(--luz)}
+.module-return{background:none;border:0;color:var(--champan);font:inherit;font-size:13px;font-weight:600;
+  min-height:44px;cursor:pointer;padding:0 5px}
+.module-nav{display:flex;gap:9px;margin-bottom:14px}
+.module-nav button{flex:1;border-radius:12px;color:var(--luz);border:1px solid var(--borde);background:var(--superficie);min-height:44px}
+.module-card h2{font-size:15px;color:var(--luz);margin-bottom:8px}
+.module-card p,.log-entry p{line-height:1.45}
+.task .task-line{align-items:flex-start}
+.task-state{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;border:1px solid #c78e4e;
+  background:#c78e4e1c;color:var(--luz);font-size:12px}
+.task-state.complete{border-color:var(--jade);background:#6bd6a327;color:var(--jade)}
+.task-state.unverified{border-color:#de9661;color:#ffca9b}
+.task-title{flex:1;min-width:0;font-size:15px;font-weight:630;overflow-wrap:anywhere}
+.task-title.finished{text-decoration:line-through;color:var(--tenue)}
+.task-xp{flex:none;background:#e8bf8018;border-radius:6px;padding:3px 6px;font-size:12px;font-weight:650}
+.task-meta{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 0 32px}
+.task-meta .pill{white-space:normal}
+.task>.btn{border-radius:9px;min-height:44px}
+.log-entry+.log-entry{margin-top:10px;padding-top:10px;border-top:1px solid var(--borde)}
+.log-entry .mu{margin-top:4px}
+.module-form{display:grid;gap:10px}
+.module-form label{display:grid;gap:5px;color:var(--tenue);font-size:13px}
+.module-form input,.module-form select{width:100%;max-width:100%;border:1px solid var(--borde);color:inherit;
+  padding:10px;background:var(--obsidiana);border-radius:9px;font:inherit}
+.module-form .btn,.stepper .btn{min-height:44px}
+.stepper .btn{min-width:44px;padding:4px 9px;border-radius:9px}
+.technique+.technique{margin-top:11px}
+.technique h3{font-size:14px}
+.medal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.medal-tile{padding:10px 4px;margin:0;text-align:center;overflow-wrap:anywhere}
+.medal-tile h3{margin:5px 0 4px;font-size:13px}
+.coin{position:relative;display:inline-grid;place-items:center;width:54px;aspect-ratio:1}
+.coin img{width:100%;height:100%;object-fit:contain}
+.coin img.coin-symbol{position:absolute;width:43%;height:43%;inset:auto}
+.coin.locked img{filter:grayscale(1) brightness(.62)}
+.coin svg{position:absolute;width:20px;height:20px;fill:none;stroke:var(--tenue);stroke-width:1.7}
+.module-hero .coin{width:58px}
+.profile-rank{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--luz)}
+.profile-rank img{width:76px;height:auto}
+.profile-chart svg{display:block;width:100%;max-width:255px;margin:auto}
+.profile-chart .heat{grid-auto-columns:minmax(0,18px)}
 @media(max-width:430px){.phone{height:100dvh}.tabs{height:calc(66px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}.scr{bottom:calc(66px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.xp-wave{display:none}}
 </style>
@@ -198,18 +247,23 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--luz);outline-offset
 const IC={hoy:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',tareas:'<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',sesion:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',perfil:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'};
 const catalog = 'Dojo/Assets.xcassets';
 const beltWhite = `${catalog}/CinturonBlanco.imageset/Tela.png`;
+const moduleArt = name => `${catalog}/Modulo${name}.imageset/Escena.jpg`;
 const statArt = name => `${catalog}/Estadistica${name}.imageset/Metal.png`;
+const html = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const CT=[['Deporte',40,'Academia'],['Estudio',35,'Casa'],['Familia',30,'Parque'],['Hogar',25,'Casa']];
 const S={tab:'hoy',xp:1310,hoy:35,racha:2,cum:7,open:-1,foto:0,gps:0,err:'',cat:0,ses:null,
  t:[{n:'Entrenar jiu jitsu',x:50,lug:'Academia de jiu jitsu',plan:1,d:0},{n:'Ordenar la bodega',x:25,lug:'',plan:1,d:0},{n:'Revisar gastos del mes',x:25,lug:'',plan:1,d:0},{n:'Lavar el auto',x:25,lug:'',plan:0,d:0}],
- lv:[6,5,4,3,4,2,2]};
+ lv:[6,5,4,3,4,2,2],form:'',metaJJ:3,reto:false,
+ clases:[{tipo:'Clase con gi',min:90,rounds:4,tecnica:'Guardia cerrada'},
+         {tipo:'Open mat',min:60,rounds:3,tecnica:'Barrido de tijera'},
+         {tipo:'Clase con gi',min:75,rounds:4,tecnica:'Guardia cerrada'}]};
 const AR=[['Disciplina','#f2bf40'],['Salud','#f25a66'],['Familia','#fa8c4d'],['Hogar','#59c79e'],['Trabajo','#599efa'],['Finanzas','#73d973'],['Mente','#ad85fa']];
 const f=n=>Math.round(n).toLocaleString('es-CL');
 const val=t=>Math.round(t.x*(t.plan?1:.5));
 let tt;
 function toast(m){const e=document.getElementById('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
 function gain(n,why){const a=S.hoy;S.xp+=n;S.hoy+=n;if(a<100&&S.hoy>=100){S.cum++;S.racha++}toast((n>0?'+':'')+n+' XP · '+why);render(a)}
-function go(t){S.tab=t;S.err='';render();document.getElementById('scr').scrollTop=0}
+function go(t){S.tab=t;S.err='';S.form='';document.getElementById('toast').classList.remove('on');render();document.getElementById('scr').scrollTop=0}
 function openT(i){S.open=S.open==i?-1:i;S.foto=0;S.gps=0;S.err='';render()}
 function conf(i){const t=S.t[i];if(!S.foto){S.err='Toma la foto de evidencia primero';return render()}if(t.lug&&!S.gps){S.err='Verifica tu ubicación primero';return render()}t.d=1;S.open=-1;gain(val(t),'comprobado')}
 function decl(i){const t=S.t[i];t.d=2;S.open=-1;gain(Math.round(val(t)*.25),'sin comprobar')}
@@ -264,18 +318,71 @@ function missions() {
     <div class="row missions-header"><h2 id="missions-heading">Misiones prioritarias</h2><button class="mission-link" onclick="go('tareas')">Ver tareas</button></div>
     ${pending.length ? pending.map(({ task, index }) => S.open === index
       ? taskRow(task, index)
-      : `<button class="mission" onclick="openT(${index})" aria-label="Completar: ${task.n}"><i class="state" aria-hidden="true"></i><span>${task.n}</span><span class="chevron" aria-hidden="true">›</span></button>`).join('')
+      : `<button class="mission" onclick="openT(${index})" aria-label="Completar: ${html(task.n)}"><i class="state" aria-hidden="true"></i><span>${html(task.n)}</span><span class="chevron" aria-hidden="true">›</span></button>`).join('')
       : '<p class="mu empty">Sin tareas pendientes.</p>'}
   </section>`;
 }
 
-function taskRow(t,i){const o=S.open==i&&!t.d;let h=`<div class="task"><div class="row" style="align-items:flex-start"><div style="flex:1;font-size:16px;font-weight:600;${t.d?'color:#7c869a;text-decoration:line-through':''}">${t.n}</div><span class="${t.d?'mu':'gold'}" style="font-weight:800;font-size:14px">+${t.d==2?Math.round(val(t)*.25):val(t)} XP</span></div><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">${t.d?`<span class="pill ${t.d==1?'g':'y'}">${t.d==1?'✓ Comprobada':'Declarada sin evidencia'}</span>`:`<span class="pill ${t.plan?'g':'y'}">${t.plan?'Planificada ayer':'Creada hoy · vale 50%'}</span>${t.lug?`<span class="pill">📍 ${t.lug}</span>`:''}`}</div>`;
+function taskRow(t,i){
+ const o=S.open===i&&!t.d;
+ const state=t.d===1?'complete':t.d===2?'unverified':'';
+ let h=`<div class="task">
+   <div class="row task-line"><span class="task-state ${state}" aria-hidden="true">${t.d===1?'✓':t.d===2?'·':''}</span>
+     <div class="task-title ${t.d?'finished':''}">${html(t.n)}</div>
+     <span class="task-xp ${t.d?'mu':'gold'}">+${t.d===2?Math.round(val(t)*.25):val(t)} XP</span>
+   </div>
+   <div class="task-meta">${t.d?`<span class="pill ${t.d===1?'g':'y'}">${t.d===1?'Comprobada':'Declarada sin evidencia'}</span>`:
+    `<span class="pill ${t.plan?'g':'y'}">${t.plan?'Planificada ayer':'Creada hoy · vale 50%'}</span>${t.lug?`<span class="pill">${html(t.lug)}</span>`:''}`}</div>`;
 if(!t.d&&!o)h+=`<button class="btn w" style="margin-top:12px" onclick="openT(${i})">Completar con evidencia</button>`;
 if(o)h+=`<div style="margin-top:10px"><div class="step ${S.foto?'ok':''}"><span class="c">${S.foto?'✓':'1'}</span><span style="flex:1">${S.foto?'Foto capturada':'Foto tomada en el momento'}</span>${S.foto?'':'<button class="btn" style="padding:8px 14px;font-size:13px" onclick="S.foto=1;S.err=\'\';render()">Abrir cámara</button>'}</div>${t.lug?`<div class="step ${S.gps?'ok':''}"><span class="c">${S.gps?'✓':'2'}</span><span style="flex:1">${S.gps?'Estás a 40 m del lugar':'Estar en el lugar'}</span>${S.gps?'':'<button class="btn" style="padding:8px 14px;font-size:13px" onclick="S.gps=1;S.err=\'\';render()">Verificar</button>'}</div>`:''}${S.err?`<div class="err">⚠ ${S.err}</div>`:''}<button class="btn g w" style="margin-top:12px" onclick="conf(${i})">Confirmar +${val(t)} XP</button><div class="row" style="margin-top:8px"><button class="btn" style="background:none;color:#9aa3b5;font-weight:500;font-size:13px;padding:6px" onclick="decl(${i})">Sin evidencia (+${Math.round(val(t)*.25)} XP)</button><span class="sp"></span><button class="btn" style="background:none;color:#9aa3b5;font-weight:500;font-size:13px;padding:6px" onclick="openT(${i})">Cancelar</button></div></div>`;
 return h+'</div>'}
-function radar(){const n=7,R=92,c=130,mx=Math.max(5,...S.lv);const pt=(i,v)=>{const a=-Math.PI/2+2*Math.PI*i/n;return [(c+Math.cos(a)*R*v).toFixed(1),(c+Math.sin(a)*R*v).toFixed(1)]};let g='';[.25,.5,.75,1].forEach(v=>{g+=`<polygon points="${[...Array(n)].map((_,i)=>pt(i,v).join(',')).join(' ')}" fill="none" stroke="rgba(255,255,255,.12)"/>`});const P=S.lv.map((l,i)=>pt(i,l/mx).join(',')).join(' ');const L=AR.map((a,i)=>{const p=pt(i,1.22);return `<text x="${p[0]}" y="${p[1]}" text-anchor="middle" dominant-baseline="middle" fill="${a[1]}" font-size="11" font-weight="700">${a[0]}</text><text x="${p[0]}" y="${+p[1]+13}" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">Nv ${S.lv[i]}</text>`}).join('');return `<svg viewBox="0 0 260 270" style="width:100%"><defs><linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(242,191,64,.6)"/><stop offset="1" stop-color="rgba(255,115,64,.35)"/></linearGradient></defs>${g}<polygon points="${P}" fill="url(#rg)" stroke="#f2bf40" stroke-width="2.5" style="filter:drop-shadow(0 0 9px rgba(242,191,64,.8))"/>${L}</svg>`}
+function radar(){const n=7,R=92,c=130,mx=Math.max(5,...S.lv);const pt=(i,v)=>{const a=-Math.PI/2+2*Math.PI*i/n;return [(c+Math.cos(a)*R*v).toFixed(1),(c+Math.sin(a)*R*v).toFixed(1)]};let g='';[.25,.5,.75,1].forEach(v=>{g+=`<polygon points="${[...Array(n)].map((_,i)=>pt(i,v).join(',')).join(' ')}" fill="none" stroke="rgba(255,255,255,.12)"/>`});const P=S.lv.map((l,i)=>pt(i,l/mx).join(',')).join(' ');const L=AR.map((a,i)=>{const p=pt(i,1.22);return `<text x="${p[0]}" y="${p[1]}" text-anchor="middle" dominant-baseline="middle" fill="${a[1]}" font-size="11" font-weight="700">${a[0]}</text><text x="${p[0]}" y="${+p[1]+13}" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">Nv ${S.lv[i]}</text>`}).join('');return `<svg viewBox="-14 0 288 270" style="width:100%"><defs><linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(242,191,64,.6)"/><stop offset="1" stop-color="rgba(255,115,64,.35)"/></linearGradient></defs>${g}<polygon points="${P}" fill="url(#rg)" stroke="#f2bf40" stroke-width="2.5" style="filter:drop-shadow(0 0 9px rgba(242,191,64,.8))"/>${L}</svg>`}
 function heat(){let h='';for(let i=0;i<84;i++){const r=(Math.sin(i*12.9898)*43758.5453)%1,v=Math.abs(r);const on=i>71?(v>.42):false;const mid=i>71&&!on&&v>.2;h+=`<i style="${on?'background:linear-gradient(135deg,#ffd76a,#f2a93b);box-shadow:0 0 8px rgba(242,191,64,.5)':mid?'background:rgba(242,191,64,.3)':''}"></i>`}return h}
 function bars(){const d=[0,0,60,120,40,110,150,90,130,20,105,140,115,S.hoy];return d.map((v,i)=>`<i class="${v>=100?'ok':''}" style="height:${Math.max(3,Math.min(100,v/1.6))}%;animation-delay:${i*40}ms"></i>`).join('')+'<div class="meta" style="bottom:62.5%"></div>'}
+function portada(escena,titulo,contenido){
+  return `<header class="card emphasis module-hero" style="--scene:url('${moduleArt(escena)}')">
+    <h1>${titulo}</h1>${contenido}</header>`;
+}
+const backToToday = () => `<button class="module-return" onclick="go('hoy')">‹ Volver a Hoy</button>`;
+const meterGold='linear-gradient(90deg,#98632f,#ffe0a2)';
+function stat(value,label,asset=''){
+  return `<div class="stat">${asset?`<img src="${statArt(asset)}" alt="">`:''}<b class="num">${value}</b><span class="mu">${label}</span></div>`;
+}
+function signup(type) {
+  S.form=S.form===type?'':type;
+  render();
+  if(S.form) document.querySelector('.module-form input')?.focus();
+}
+function addTask(event) {
+  event.preventDefault();
+  const values = new FormData(event.currentTarget);
+  const name = String(values.get('name') ?? '').trim();
+  if(!name) return;
+  S.t.unshift({n:name,x:Number(values.get('xp')),lug:'',plan:0,d:0});
+  S.open=-1;
+  S.form='';
+  render();
+}
+function addClass(event) {
+  event.preventDefault();
+  const values = new FormData(event.currentTarget);
+  const tipo = String(values.get('tipo'));
+  const tecnica = String(values.get('tecnica') ?? '').trim();
+  S.clases.unshift({tipo,min:Number(values.get('min')),rounds:Number(values.get('rounds')),tecnica});
+  S.form='';
+  render();
+}
+function medal(earned, asset, name, detail, progress='') {
+  return `<article class="card medal-tile ${earned?'emphasis':''}">
+    <span class="coin ${earned?'':'locked'}" aria-hidden="true">
+       <img src="${catalog}/MedallonChampan.imageset/Medallon.png" alt="">
+       ${earned?`<img class="coin-symbol" src="${statArt(asset)}" alt="">`:
+       `<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`}
+    </span>
+    <h3>${name}</h3><p class="mu">${detail}</p>
+    ${earned?'<p class="green mu">Desbloqueada</p>':`<p class="gold">${progress}</p>`}
+  </article>`;
+}
 const V={
 hoy(previousXP){return `<section class="hero" aria-label="Hoy">
   <img class="scene-front" src="${catalog}/SakuraPrimerPlano.imageset/Sakura.png" alt="">
@@ -294,6 +401,10 @@ hoy(previousXP){return `<section class="hero" aria-label="Hoy">
   </div>
 </section>
 ${missions()}
+<div class="module-nav">
+  <button class="btn" onclick="go('jiu')">Jiu Jitsu</button>
+  <button class="btn" onclick="go('logros')">Logros</button>
+</div>
 <section class="card emphasis sensei" aria-labelledby="sensei-title">
   <img src="${catalog}/RetratoSensei.imageset/Sensei.jpg" alt="">
   <h2 id="sensei-title">Sensei</h2>
@@ -307,12 +418,93 @@ ${missions()}
 <div class="req"><div class="row"><span>Tiempo en el camino</span><span class="sp"></span><span class="mu">12 / 73 días</span></div>${bar(12/73,'linear-gradient(90deg,#4d7dfa,#7ab6ff)')}</div>
 <div class="req"><div class="row"><span>Consistencia (30 días)</span><span class="sp"></span><span class="mu">${S.cum} / 15 días</span></div>${bar(S.cum/15,'linear-gradient(90deg,#9a6cf2,#c9a6ff)')}</div>
 <button class="btn w" style="margin-top:16px" onclick="document.getElementById('cer').classList.add('on')">Ver ceremonia de ascenso (demo)</button></section>`},
-tareas(){return `<div class="h1" style="margin-bottom:16px">Tareas</div><div class="card">${S.t.map(taskRow).join('')}</div><div class="mu" style="padding:0 6px">Las tareas se planifican la noche anterior. Las creadas el mismo día valen la mitad, y sin evidencia solo el 25%.</div>`},
+tareas(){
+  const pendientes=S.t.map((t,i)=>({t,i})).filter(({t})=>!t.d);
+  const hechas=S.t.map((t,i)=>({t,i})).filter(({t})=>t.d);
+  return `${portada('Tareas','Tareas',`<strong class="metric num">${pendientes.length}</strong><p class="mu">Misiones pendientes</p>
+    <button class="btn g" aria-expanded="${S.form==='tarea'}" onclick="signup('tarea')">Nueva tarea</button>`)}
+    ${S.form==='tarea'?`<form class="card module-form" onsubmit="addTask(event)">
+      <label>Nombre<input name="name" required maxlength="90"></label>
+      <label>Dificultad<select name="xp"><option value="10">Fácil</option><option value="25">Media</option><option value="50">Difícil</option><option value="100">Épica</option></select></label>
+      <button class="btn g" type="submit">Guardar tarea de prueba</button>
+    </form>`:''}
+    <section class="card module-card"><h2>Pendientes</h2>
+      ${pendientes.length?pendientes.map(({t,i})=>taskRow(t,i)).join(''):'<p class="mu">Sin tareas pendientes.</p>'}
+    </section>
+    ${hechas.length?`<section class="card module-card"><h2>Completadas</h2>${hechas.map(({t,i})=>taskRow(t,i)).join('')}</section>`:''}
+    <p class="mu">Las tareas se planifican la noche anterior. Las creadas el mismo día valen la mitad y, sin evidencia, el 25%.</p>`;
+},
+jiu(){
+  const clases=S.clases.length;
+  const horas=S.clases.reduce((total,c)=>total+c.min,0) / 60;
+  const tecnicas=new Map();
+  for(const {tecnica} of S.clases){
+    if(tecnica) tecnicas.set(tecnica,(tecnicas.get(tecnica)||0)+1);
+  }
+  const frecuentes=[...tecnicas].sort((a,b)=>b[1]-a[1]).slice(0,8);
+  return `${backToToday()}${portada('Tatami','Jiu Jitsu',`<strong class="metric num">${clases}/${S.metaJJ}</strong>
+    <p class="mu">Clases esta semana</p><button class="btn g" aria-expanded="${S.form==='clase'}" onclick="signup('clase')">Anotar clase</button>`)}
+  ${S.form==='clase'?`<form class="card module-form" onsubmit="addClass(event)">
+    <label>Tipo<select name="tipo"><option>Clase con gi</option><option>No gi</option><option>Open mat</option></select></label>
+    <label>Duración en minutos<input name="min" min="1" max="300" type="number" value="60" required></label>
+    <label>Rounds<input name="rounds" min="0" max="50" type="number" value="3" required></label>
+    <label>Técnica practicada<input name="tecnica" maxlength="60"></label>
+    <button class="btn g" type="submit">Guardar clase de prueba</button>
+  </form>`:''}
+  <section class="card module-card">
+    <div class="row stepper"><strong class="sp">Meta semanal</strong>
+      <button class="btn" aria-label="Reducir meta" ${S.metaJJ<=1?'disabled':''} onclick="S.metaJJ--;render()">−</button>
+      <strong class="num">${S.metaJJ}</strong>
+      <button class="btn" aria-label="Aumentar meta" ${S.metaJJ>=10?'disabled':''} onclick="S.metaJJ++;render()">+</button>
+    </div>${bar(clases/S.metaJJ,meterGold)}
+  </section>
+  <div class="stats">${stat(clases,'Este mes')}${stat(horas.toLocaleString('es-CL',{maximumFractionDigits:1}),'Horas de tatami')}${stat('0/0','Finalicé / me finalizaron')}</div>
+  <section class="card module-card"><h2>Técnicas más practicadas</h2>${frecuentes.map(([tecnica,total])=>`
+    <div class="technique"><div class="row"><h3 class="sp">${html(tecnica)}</h3><span class="mu">${total}×</span></div>
+    ${bar(total/frecuentes[0][1],'linear-gradient(90deg,#37628a,#9bc6ec)')}</div>`).join('')}</section>
+  <section class="card module-card"><h2>Bitácora</h2>${S.clases.map(c=>`
+    <article class="log-entry"><strong>${html(c.tipo)}</strong><p class="mu">${c.min} min · ${c.rounds} rounds</p>
+    ${c.tecnica?`<p class="mu">${html(c.tecnica)}</p>`:''}</article>`).join('')}</section>`;
+},
+logros(){
+  const hechas=S.t.filter(t=>t.d===1).length;
+  const clases=S.clases.length;
+  const list=[
+    [hechas>=1,'Consistencia','Primer paso','Completa tu primera tarea',hechas+'/1'],
+    [S.racha>=7,'Racha','Constante','Racha de 7 días',S.racha+'/7'],
+    [S.xp>=1000,'XP','Mil','1.000 XP',f(S.xp)+'/1.000'],
+    [clases>=10,'Consistencia','Tatami','10 clases de Jiu Jitsu',clases+'/10'],
+    [S.xp>=5000,'XP','Cinco mil','5.000 XP',f(S.xp)+'/5.000'],
+    [S.racha>=30,'Racha','Imparable','Racha de 30 días',S.racha+'/30']
+  ];
+  const logradas=list.filter(item=>item[0]).length;
+  return `${backToToday()}${portada('Logros','Logros y retos',`<span class="coin" aria-hidden="true">
+    <img src="${catalog}/MedallonChampan.imageset/Medallon.png" alt=""><img class="coin-symbol" src="${statArt('XP')}" alt=""></span>
+    <p class="mu">${logradas} de ${list.length} medallas en esta vista</p>`)}
+    <section class="card module-card"><h2>Retos activos</h2>
+    ${S.reto?`<strong>21 noches de reflexión</strong><p class="mu">0/21 reflexiones · Reto de prueba</p>${bar(0,meterGold)}`:
+      `<p class="mu">Todavía no hay retos activos en esta vista.</p>
+      <button class="btn g" style="margin-top:9px" onclick="S.reto=true;render()">Probar reto de reflexión</button>`}</section>
+    <div class="lb">Medallas</div><div class="medal-grid">${list.map(item=>medal(...item)).join('')}</div>`;
+},
 sesion(){if(S.ses)return `<div class="h1" style="margin-bottom:16px">Sesión en vivo</div><div class="card" style="padding:28px 18px"><div class="row"><span class="dot"></span><b>${CT[S.cat][0]}</b><span class="sp"></span><span class="mu">${CT[S.cat][1]} XP por hora</span></div><div class="timer" id="tm">${dur(S.ses.m)}</div><div class="gold num" id="tx" style="text-align:center;font-size:20px;margin-bottom:18px">+${Math.round(CT[S.cat][1]*S.ses.m/60)} XP</div><div style="text-align:center;margin-bottom:18px"><span class="pill g">📍 Ubicación verificada al inicio</span></div><button class="btn r w" onclick="stop()">Terminar y verificar salida</button></div><div class="mu" style="padding:0 6px">En esta simulación 1 segundo equivale a 5 minutos. En la app corre en tiempo real.</div>`;
 return `<div class="h1" style="margin-bottom:16px">Sesión en vivo</div><div class="card"><div class="mu" style="margin-bottom:10px">Actividad</div><div class="cats">${CT.map((c,i)=>`<button class="${S.cat==i?'on':''}" onclick="S.cat=${i};render()">${c[0]}</button>`).join('')}</div><div class="row" style="margin:18px 0 6px"><span>Valor</span><span class="sp"></span><b class="gold">${CT[S.cat][1]} XP por hora</b></div><div class="row" style="margin-bottom:18px"><span>Lugar requerido</span><span class="sp"></span><span class="pill">📍 ${CT[S.cat][2]}</span></div><button class="btn g w" onclick="start()">▶ Iniciar sesión</button></div><div class="mu" style="padding:0 6px">Solo cuenta el tiempo medido desde que inicias hasta que terminas. Anotar horas a mano vale el 25%.</div>`},
-perfil(){return `<div class="h1" style="margin-bottom:6px">Perfil</div><div class="lb">Tu perfil de disciplina</div><div class="card">${radar()}</div><div class="lb">Consistencia · 12 semanas</div><div class="card"><div class="heat">${heat()}</div><div class="mu" style="margin-top:12px;text-align:center">Cada cuadro es un día. Dorado = día cumplido.</div></div><div class="lb">XP por día · 14 días</div><div class="card"><div class="bars">${bars()}</div><div class="mu" style="margin-top:10px">La línea punteada es la meta de 100 XP.</div></div>`}};
+perfil(){
+  return `${portada('Perfil','Mi perfil',`<div class="profile-rank"><img src="${beltWhite}" alt=""><strong>Cinturón Blanco</strong></div>`)}
+    <div class="stats">${stat(12,'Día en el camino')}${stat(f(S.xp),'XP total','XP')}${stat(S.racha,'Racha','Racha')}</div>
+    <section class="card module-card profile-chart"><h2>Tu perfil de disciplina</h2>${radar()}</section>
+    <section class="card module-card"><h2>Mi camino</h2>
+      <div class="row"><span>Cinturón Blanco · 1 grado</span><span class="sp"></span><span class="mu">${f(S.xp)} / 8.760 XP</span></div>
+      ${bar(S.xp/8760,meterGold)}
+      <button class="btn w" style="margin-top:12px" onclick="go('hoy');document.getElementById('requisitos').scrollIntoView()">Requisitos de ascenso</button>
+    </section>
+    <section class="card module-card profile-chart"><h2>Consistencia · 12 semanas</h2><div class="heat">${heat()}</div>
+      <p class="mu" style="margin-top:12px;text-align:center">Cada cuadro es un día. Dorado = día cumplido.</p></section>
+    <section class="card module-card"><h2>XP por día · 14 días</h2><div class="bars">${bars()}</div>
+      <p class="mu" style="margin-top:10px">La línea punteada es la meta de 100 XP.</p></section>`;
+}};
 const TB=[['hoy','Hoy'],['tareas','Tareas'],['sesion','Sesión'],['perfil','Perfil']];
-function render(previousXP=S.hoy){document.getElementById('scr').innerHTML=V[S.tab](previousXP);document.getElementById('tabs').innerHTML=TB.map(t=>`<button class="${S.tab==t[0]?'on':''}" onclick="go('${t[0]}')" ${S.tab==t[0]?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[t[0]]}</svg>${t[1]}</button>`).join('')}
+function render(previousXP=S.hoy){const active=['jiu','logros'].includes(S.tab)?'hoy':S.tab;document.getElementById('scr').innerHTML=V[S.tab](previousXP);document.getElementById('tabs').innerHTML=TB.map(t=>`<button class="${active===t[0]?'on':''}" onclick="go('${t[0]}')" ${active===t[0]?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[t[0]]}</svg>${t[1]}</button>`).join('')}
 render();
 </script>
 </body>

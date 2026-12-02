@@ -13,24 +13,38 @@ struct TarjetaIdentidad: View {
 
     var body: some View {
         Button { editando = true } label: {
-            Tarjeta {
-                HStack(spacing: 14) {
-                    AvatarPerfil(datos: fotoDatos, lado: 64)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(nombre.isEmpty ? "Ponte un nombre" : nombre)
-                            .font(.title3.weight(.bold))
-                            .foregroundStyle(nombre.isEmpty ? Tema.tenue : Color.white)
-                        Text(Rango(indice: rango).titulo).font(.caption.weight(.semibold)).foregroundStyle(Tema.dorado)
-                        if !lema.isEmpty {
-                            Text("“\(lema)”").font(.caption).italic().foregroundStyle(Tema.tenue).lineLimit(2)
+            PortadaModulo(imagen: "ModuloPerfil") {
+                VStack(alignment: .leading, spacing: 9) {
+                    HStack(spacing: 11) {
+                        AvatarPerfil(datos: fotoDatos, lado: 65)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(nombre.isEmpty ? "Ponte un nombre" : nombre)
+                                .font(.title2.weight(.semibold))
+                                .foregroundStyle(.white)
+                            Label("Editar perfil", systemImage: "pencil")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Tema.luzOro)
                         }
                     }
-                    Spacer()
-                    Image(systemName: "pencil.circle.fill").font(.title2).foregroundStyle(Tema.dorado)
+                    if !lema.isEmpty {
+                        Text("“\(lema)”")
+                            .font(.footnote.italic())
+                            .foregroundStyle(Tema.tenue)
+                            .lineLimit(2)
+                    }
+                    HStack(spacing: 8) {
+                        CinturonView(rango: Rango(indice: rango), alto: 27)
+                            .accessibilityHidden(true)
+                        Text(Rango(indice: rango).titulo)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Tema.luzOro)
+                    }
                 }
             }
+            .contentShape(RoundedRectangle(cornerRadius: Tema.radio))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PresionDojo())
         .sheet(isPresented: $editando) { EditarIdentidadView() }
     }
 }

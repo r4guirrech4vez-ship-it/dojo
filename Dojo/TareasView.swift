@@ -38,7 +38,10 @@ struct TareasView: View {
     var body: some View {
         NavigationStack {
             List {
-                SeccionHabitos(tareas: tareas, rutinas: rutinas)
+                portada
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
 
                 Section {
                     if pendientes.isEmpty {
@@ -70,10 +73,13 @@ struct TareasView: View {
                     }
                 } header: {
                     Text("Pendientes")
+                        .foregroundStyle(Tema.luzOro)
                 } footer: {
                     Text("Con foto o con prueba privada (cronómetro + GPS): planificada el día anterior 100%, creada el mismo día 50%. Sin prueba: 25%. Desliza a la derecha para completar; a la izquierda para «No la hice» (con motivo) o eliminar si la creaste por error. También puedes mantener presionada.")
                 }
-                .listRowBackground(Tema.tarjeta)
+                .listRowBackground(Tema.grafito)
+
+                SeccionHabitos(tareas: tareas, rutinas: rutinas)
 
                 if !completadas.isEmpty {
                     Section("Completadas") {
@@ -86,7 +92,7 @@ struct TareasView: View {
                                 }
                         }
                     }
-                    .listRowBackground(Tema.tarjeta)
+                    .listRowBackground(Tema.grafito)
                 }
 
                 if !noRealizadas.isEmpty {
@@ -95,7 +101,7 @@ struct TareasView: View {
                             FilaTarea(tarea: tarea) {}
                         }
                     }
-                    .listRowBackground(Tema.tarjeta)
+                    .listRowBackground(Tema.grafito)
                 }
 
                 if !anuladas.isEmpty {
@@ -106,12 +112,15 @@ struct TareasView: View {
                                 .onTapGesture { tareaDetalle = tarea }
                         }
                     }
-                    .listRowBackground(Tema.tarjeta)
+                    .listRowBackground(Tema.grafito)
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(FondoAnimado())
+            .background(Tema.fondo.ignoresSafeArea())
             .navigationTitle("Tareas")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Tema.grafito, for: .tabBar)
+            .toolbarBackground(.visible, for: .tabBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     NavigationLink {
@@ -120,13 +129,6 @@ struct TareasView: View {
                         Label("Horarios fijos", systemImage: "repeat.circle.fill")
                             .labelStyle(.titleAndIcon)
                             .font(.subheadline)
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        mostrarNueva = true
-                    } label: {
-                        Image(systemName: "plus.circle.fill").font(.title3)
                     }
                 }
             }
@@ -168,6 +170,25 @@ struct TareasView: View {
                 Text("No se borra: queda tachada en la bitácora y, si ya dio XP, se registra un asiento de corrección que la descuenta.")
             }
         }
+    }
+
+    private var portada: some View {
+        PortadaModulo(imagen: "ModuloTareas") {
+            VStack(alignment: .leading, spacing: 7) {
+                Text("Misiones pendientes")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Tema.luzOro)
+                Text(Formato.numero(pendientes.count))
+                    .font(.largeTitle.weight(.bold).monospacedDigit())
+                Button {
+                    mostrarNueva = true
+                } label: {
+                    Label("Nueva tarea", systemImage: "plus")
+                }
+                .buttonStyle(BotonPrincipalDojo())
+            }
+        }
+        .foregroundStyle(.white)
     }
 
     private func botonAnular(_ tarea: TaskItem) -> some View {

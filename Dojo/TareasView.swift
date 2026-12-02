@@ -71,7 +71,7 @@ struct TareasView: View {
                 } header: {
                     Text("Pendientes")
                 } footer: {
-                    Text("Con foto o con prueba privada (cronómetro + GPS): planificada el día anterior 100%, creada el mismo día 50%. Sin prueba: 25%. Desliza a la derecha para completar; a la izquierda para "No la hice" (con motivo) o eliminar si la creaste por error. También puedes mantener presionada.")
+                    Text("Con foto o con prueba privada (cronómetro + GPS): planificada el día anterior 100%, creada el mismo día 50%. Sin prueba: 25%. Desliza a la derecha para completar; a la izquierda para «No la hice» (con motivo) o eliminar si la creaste por error. También puedes mantener presionada.")
                 }
                 .listRowBackground(Tema.tarjeta)
 

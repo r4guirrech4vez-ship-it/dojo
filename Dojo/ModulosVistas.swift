@@ -1,0 +1,1061 @@
+import SwiftUI
+import SwiftData
+
+// MARK: - Accesos a los módulos (en Hoy)
+
+struct AccesosModulos: View {
+    private struct Acceso: Identifiable {
+        let id: String
+        let icono: String
+        let color: Color
+    }
+
+    private let accesos: [Acceso] = [
+        Acceso(id: "Familia", icono: "figure.2.and.child.holdinghands", color: Color(red: 1.0, green: 0.45, blue: 0.55)),
+        Acceso(id: "Jiu jitsu", icono: "figure.martial.arts", color: Tema.dorado),
+        Acceso(id: "Reflexión", icono: "moon.stars.fill", color: Color(red: 0.68, green: 0.52, blue: 0.98)),
+        Acceso(id: "Vencimientos", icono: "calendar.badge.exclamationmark", color: Color(red: 0.35, green: 0.62, blue: 0.98)),
+        Acceso(id: "Logros", icono: "trophy.fill", color: Color(red: 1.0, green: 0.55, blue: 0.20))
+    ]
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 12) {
+                ForEach(accesos) { a in
+                    NavigationLink {
+                        destino(a.id)
+                    } label: {
+                        VStack(spacing: 6) {
+                            ZStack {
+                                Circle().fill(a.color.opacity(0.18))
+                                Circle().stroke(a.color.opacity(0.6), lineWidth: 1.5)
+                                Image(systemName: a.icono).font(.title3).foregroundStyle(a.color)
+                            }
+                            .frame(width: 58, height: 58)
+                            .girable3D(maximo: 25)
+                            Text(a.id).font(.caption2.weight(.medium)).foregroundStyle(.white)
+                        }
+                        .frame(width: 74)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
+    @ViewBuilder
+    private func destino(_ id: String) -> some View {
+        switch id {
+        case "Familia": FamiliaView()
+        case "Jiu jitsu": JiuJitsuView()
+        case "Reflexión": ReflexionView()
+        case "Vencimientos": PlazosView()
+        default: LogrosView()
+        }
+    }
+}
+
+/// Tarjeta de la noche en Hoy: aparece desde las 19:00 si aún no reflexionas.
+struct TarjetaNoche: View {
+    @ObservedObject private var m = Modulos.shared
+
+    var body: some View {
+        if Calendar.current.component(.hour, from: Date()) >= 19 && m.reflexionDeHoy == nil {
+            NavigationLink {
+                ReflexionView()
+            } label: {
+                Tarjeta {
+                    HStack(spacing: 14) {
+                        Image(systemName: "moon.stars.fill").font(.title2)
+                            .foregroundStyle(Color(red: 0.68, green: 0.52, blue: 0.98)).frame(width: 36)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Reflexión de la noche").font(.headline).foregroundStyle(.white)
+                            Text("Dos minutos para cerrar el día · +10 XP").font(.caption).foregroundStyle(Tema.tenue)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundStyle(Tema.tenue)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+/// Tarjeta en Hoy con lo que vence en 7 días o está atrasado.
+struct TarjetaVencimientos: View {
+    @Environment(\.modelContext) private var context
+    @ObservedObject private var m = Modulos.shared
+
+    private var urgentes: [Plazo] {
+        m.d.plazos.filter { ($0.diasQueFaltan ?? 99) <= 7 }
+            .sorted { ($0.diasQueFaltan ?? 99) < ($1.diasQueFaltan ?? 99) }
+    }
+
+    var body: some View {
+        if !urgentes.isEmpty {
+            Tarjeta {
+                VStack(alignment: .leading, spacing: 10) {
+                    Label("Vencimientos cercanos", systemImage: "calendar.badge.exclamationmark")
+                        .font(.caption.weight(.bold)).foregroundStyle(Tema.dorado)
+                    ForEach(urgentes.prefix(4)) { p in
+                        FilaPlazo(plazo: p) { m.cumplir(p, en: context) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Familia
+
+struct FamiliaView: View {
+    @Environment(\.modelContext) private var context
+    @ObservedObject private var m = Modulos.shared
+    @Query private var registros: [TimeEntry]
+    @State private var anotando = false
+    @State private var nuevaPersona = ""
+    @State private var nuevaFecha = false
+
+    static let ideas = [
+        "Bañar y secar a mi hija", "Leer un cuento", "Jugar en el suelo", "Plaza o parque", "Cocinar juntos",
+        "Cena sin celulares", "Paseo con mi esposa", "Ayudar con tareas del colegio", "Dibujar o pintar",
+        "Ver una película juntos", "Andar en bici", "Conversar 15 minutos a solas con mi esposa"
+    ]
+
+    private var minutosSemana: Int {
+        let cal = Calendar.current
+        return registros.filter {
+            !$0.anulada && $0.categoriaRaw == CategoriaTiempo.familia.rawValue &&
+            cal.isDate($0.date, equalTo: Date(), toGranularity: .weekOfYear)
+        }.reduce(0) { $0 + $1.minutes }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                Tarjeta {
+                    VStack(spacing: 12) {
+                        AnilloMeta(valor: Double(minutosSemana), meta: Double(max(1, m.d.metaFamiliaSemana)),
+                                   color: Color(red: 1.0, green: 0.45, blue: 0.55),
+                                   titulo: Formato.duracion(minutosSemana), subtitulo: "esta semana")
+                            .frame(height: 150)
+                            .girable3D()
+                        Stepper("Meta semanal: \(Formato.duracion(m.d.metaFamiliaSemana))",
+                                value: $m.d.metaFamiliaSemana, in: 60...2_000, step: 30)
+                            .font(.subheadline)
+                        Button {
+                            anotando = true
+                        } label: {
+                            Label("Anotar un momento", systemImage: "heart.circle.fill")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                }
+
+                TituloSeccion(texto: "Tu familia")
+                Tarjeta {
+                    VStack(alignment: .leading, spacing: 10) {
+                        if m.d.personas.isEmpty {
+                            Text("Agrega a tus hijos y a tu esposa por su nombre.").font(.subheadline).foregroundStyle(Tema.tenue)
+                        }
+                        FlujoChips(items: m.d.personas, seleccion: [], alQuitar: { p in
+                            m.d.personas.removeAll { $0 == p }
+                        })
+                        HStack {
+                            TextField("Nombre", text: $nuevaPersona)
+                            Button("Agregar") {
+                                let n = nuevaPersona.trimmingCharacters(in: .whitespaces)
+                                if !n.isEmpty && !m.d.personas.contains(n) { m.d.personas.append(n) }
+                                nuevaPersona = ""
+                            }
+                        }
+                        Text("Mantén presionado un nombre para quitarlo.").font(.caption2).foregroundStyle(Tema.tenue)
+                    }
+                }
+
+                TituloSeccion(texto: "Fechas especiales")
+                Tarjeta {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(m.d.fechas.sorted { $0.diasQueFaltan < $1.diasQueFaltan }) { f in
+                            HStack {
+                                Image(systemName: "gift.fill").foregroundStyle(Color(red: 1.0, green: 0.45, blue: 0.55))
+                                VStack(alignment: .leading) {
+                                    Text(f.nombre).foregroundStyle(.white)
+                                    Text(f.fecha.formatted(.dateTime.day().month(.wide))).font(.caption).foregroundStyle(Tema.tenue)
+                                }
+                                Spacer()
+                                Text(f.diasQueFaltan == 0 ? "¡Hoy!" : "en \(f.diasQueFaltan) días")
+                                    .font(.caption.weight(.bold)).foregroundStyle(Tema.dorado)
+                            }
+                            .contextMenu {
+                                Button("Quitar", role: .destructive) {
+                                    m.d.fechas.removeAll { $0.id == f.id }
+                                    m.programarFechas()
+                                }
+                            }
+                        }
+                        Button {
+                            nuevaFecha = true
+                        } label: {
+                            Label("Agregar cumpleaños o aniversario", systemImage: "plus")
+                        }
+                        Text("Te aviso una semana antes y el mismo día.").font(.caption2).foregroundStyle(Tema.tenue)
+                    }
+                }
+
+                TituloSeccion(texto: "Momentos recientes")
+                Tarjeta {
+                    if m.d.momentos.isEmpty {
+                        Text("Aún no anotas momentos. Cada uno suma tiempo de Familia.").font(.subheadline).foregroundStyle(Tema.tenue)
+                    } else {
+                        VStack(alignment: .leading, spacing: 10) {
+                            ForEach(m.d.momentos.prefix(15)) { mo in
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(mo.actividad).foregroundStyle(.white)
+                                    Text("\(mo.con.isEmpty ? "Familia" : mo.con.joined(separator: ", ")) · \(Formato.duracion(mo.minutos)) · \(mo.fecha.formatted(.dateTime.day().month().hour().minute()))")
+                                        .font(.caption).foregroundStyle(Tema.tenue)
+                                    if !mo.nota.isEmpty { Text(mo.nota).font(.caption).foregroundStyle(Tema.tenue) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(16)
+        }
+        .background(FondoAnimado(color: Color(red: 1.0, green: 0.45, blue: 0.55)))
+        .navigationTitle("Familia")
+        .sheet(isPresented: $anotando) { NuevoMomentoView() }
+        .sheet(isPresented: $nuevaFecha) { NuevaFechaView() }
+    }
+}
+
+struct NuevoMomentoView: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var m = Modulos.shared
+    @State private var con: Set<String> = []
+    @State private var actividad = ""
+    @State private var minutos = 30
+    @State private var nota = ""
+    @State private var fecha = Date()
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if !m.d.personas.isEmpty {
+                    Section("Con quién") {
+                        FlujoChips(items: m.d.personas, seleccion: con, alTocar: { p in
+                            if con.contains(p) { con.remove(p) } else { con.insert(p) }
+                        }, alQuitar: nil)
+                    }
+                }
+                Section("Qué hicieron") {
+                    TextField("Actividad", text: $actividad)
+                    FlujoChips(items: FamiliaView.ideas, seleccion: [actividad], alTocar: { actividad = $0 }, alQuitar: nil)
+                }
+                Section("Cuánto rato") {
+                    Stepper(Formato.duracion(minutos), value: $minutos, in: 5...600, step: 5)
+                    DatePicker("Cuándo", selection: $fecha, in: ...Date())
+                }
+                Section("Nota (opcional)") {
+                    TextField("Algo que quieras recordar", text: $nota, axis: .vertical)
+                }
+            }
+            .navigationTitle("Momento en familia")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Guardar") {
+                        m.anotarMomento(MomentoFamilia(fecha: fecha, con: Array(con).sorted(), actividad: actividad,
+                                                       minutos: minutos, nota: nota), en: context)
+                        dismiss()
+                    }
+                    .disabled(actividad.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+        }
+    }
+}
+
+struct NuevaFechaView: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var m = Modulos.shared
+    @State private var nombre = ""
+    @State private var fecha = Date()
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("Ej.: Cumpleaños de mi hija", text: $nombre)
+                DatePicker("Fecha", selection: $fecha, displayedComponents: .date)
+            }
+            .navigationTitle("Fecha especial")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Guardar") {
+                        m.d.fechas.append(FechaEspecial(nombre: nombre, fecha: fecha))
+                        m.programarFechas()
+                        dismiss()
+                    }
+                    .disabled(nombre.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Bitácora de jiu jitsu
+
+struct JiuJitsuView: View {
+    @ObservedObject private var m = Modulos.shared
+    @State private var anotando = false
+
+    private var clasesSemana: Int {
+        m.d.clases.filter { Calendar.current.isDate($0.fecha, equalTo: Date(), toGranularity: .weekOfYear) }.count
+    }
+    private var clasesMes: Int {
+        m.d.clases.filter { Calendar.current.isDate($0.fecha, equalTo: Date(), toGranularity: .month) }.count
+    }
+    private var horasTotales: Double { Double(m.d.clases.reduce(0) { $0 + $1.minutos }) / 60 }
+    private var finalizaciones: Int { m.d.clases.reduce(0) { $0 + $1.finalizaciones } }
+    private var meFinalizaron: Int { m.d.clases.reduce(0) { $0 + $1.meFinalizaron } }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                Tarjeta {
+                    VStack(spacing: 12) {
+                        AnilloMeta(valor: Double(clasesSemana), meta: Double(max(1, m.d.metaClasesSemana)), color: Tema.dorado,
+                                   titulo: "\(clasesSemana)/\(m.d.metaClasesSemana)", subtitulo: "clases esta semana")
+                            .frame(height: 150)
+                            .girable3D()
+                        Stepper("Meta: \(m.d.metaClasesSemana) clases por semana", value: $m.d.metaClasesSemana, in: 1...10)
+                            .font(.subheadline)
+                        Button {
+                            anotando = true
+                        } label: {
+                            Label("Anotar clase", systemImage: "figure.martial.arts").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                }
+
+                HStack(spacing: 10) {
+                    Dato(valor: "\(clasesMes)", titulo: "Este mes", icono: "calendar")
+                    Dato(valor: horasTotales.formatted(.number.precision(.fractionLength(0...1))), titulo: "Horas de tatami", icono: "clock.fill")
+                    Dato(valor: "\(finalizaciones)/\(meFinalizaron)", titulo: "Finalicé / me finalizaron", icono: "hand.raised.fill")
+                }
+
+                if let t = m.tecnicaDelDia {
+                    Tarjeta {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("TÉCNICA PARA REPASAR HOY").font(.caption.weight(.bold)).foregroundStyle(Tema.dorado)
+                            Text(t).font(.title3.weight(.semibold)).foregroundStyle(.white)
+                            Text("Visualízala 2 minutos o pídela en el próximo open mat.").font(.caption).foregroundStyle(Tema.tenue)
+                        }
+                    }
+                }
+
+                if !m.tecnicasFrecuentes.isEmpty {
+                    TituloSeccion(texto: "Técnicas más practicadas")
+                    Tarjeta {
+                        VStack(spacing: 8) {
+                            ForEach(Array(m.tecnicasFrecuentes.prefix(8))) { t in
+                                HStack {
+                                    Text(t.nombre).foregroundStyle(.white)
+                                    Spacer()
+                                    Text("\(t.veces)×").font(.caption.monospacedDigit()).foregroundStyle(Tema.tenue)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                TituloSeccion(texto: "Bitácora")
+                Tarjeta {
+                    if m.d.clases.isEmpty {
+                        Text("Anota cada clase: técnicas, rounds y cómo te sentiste. Suma tiempo de Deporte.")
+                            .font(.subheadline).foregroundStyle(Tema.tenue)
+                    } else {
+                        VStack(alignment: .leading, spacing: 12) {
+                            ForEach(m.d.clases.prefix(20)) { c in
+                                VStack(alignment: .leading, spacing: 3) {
+                                    HStack {
+                                        Text(c.tipo).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                                        Text(String(repeating: "★", count: max(0, min(5, c.sensacion)))).font(.caption).foregroundStyle(Tema.dorado)
+                                        Spacer()
+                                        Text(c.fecha.formatted(.dateTime.day().month())).font(.caption).foregroundStyle(Tema.tenue)
+                                    }
+                                    Text("\(Formato.duracion(c.minutos)) · \(c.rounds) rounds · finalicé \(c.finalizaciones), me finalizaron \(c.meFinalizaron)")
+                                        .font(.caption).foregroundStyle(Tema.tenue)
+                                    if !c.tecnicas.isEmpty {
+                                        Text(c.tecnicas.joined(separator: " · ")).font(.caption).foregroundStyle(.white.opacity(0.8))
+                                    }
+                                    if !c.nota.isEmpty { Text(c.nota).font(.caption).foregroundStyle(Tema.tenue) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(16)
+        }
+        .background(FondoAnimado())
+        .navigationTitle("Jiu jitsu")
+        .sheet(isPresented: $anotando) { NuevaClaseView() }
+    }
+}
+
+struct NuevaClaseView: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var m = Modulos.shared
+    @State private var fecha = Date()
+    @State private var tipo = "Clase"
+    @State private var minutos = 90
+    @State private var tecnicas: [String] = []
+    @State private var nuevaTecnica = ""
+    @State private var rounds = 4
+    @State private var finalizaciones = 0
+    @State private var meFinalizaron = 0
+    @State private var sensacion = 4
+    @State private var nota = ""
+
+    static let tipos = ["Clase", "Sparring", "Open mat", "Privada", "Competencia", "Drills"]
+    static let comunes = ["Guardia cerrada", "Pasaje de guardia", "Raspado de tijera", "Armlock", "Triángulo",
+                          "Kimura", "Mata león", "Escape de montada", "Escape de 100 kilos", "Toma de espalda", "Derribo de doble pierna"]
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("Tipo", selection: $tipo) {
+                        ForEach(NuevaClaseView.tipos, id: \.self) { Text($0) }
+                    }
+                    DatePicker("Cuándo", selection: $fecha, in: ...Date())
+                    Stepper("Duración: \(Formato.duracion(minutos))", value: $minutos, in: 15...300, step: 15)
+                }
+                Section("Técnicas que viste") {
+                    HStack {
+                        TextField("Agregar técnica", text: $nuevaTecnica).onSubmit(agregar)
+                        Button(action: agregar) { Image(systemName: "plus.circle.fill") }
+                    }
+                    let sugeridas = Array(Set(m.tecnicasFrecuentes.map(\.nombre) + NuevaClaseView.comunes)).sorted()
+                    FlujoChips(items: sugeridas, seleccion: Set(tecnicas), alTocar: { t in
+                        if let i = tecnicas.firstIndex(of: t) { tecnicas.remove(at: i) } else { tecnicas.append(t) }
+                    }, alQuitar: nil)
+                }
+                Section("Sparring") {
+                    Stepper("Rounds: \(rounds)", value: $rounds, in: 0...30)
+                    Stepper("Finalicé: \(finalizaciones)", value: $finalizaciones, in: 0...50)
+                    Stepper("Me finalizaron: \(meFinalizaron)", value: $meFinalizaron, in: 0...50)
+                }
+                Section("Cómo te sentiste") {
+                    HStack {
+                        ForEach(1...5, id: \.self) { i in
+                            Image(systemName: i <= sensacion ? "star.fill" : "star")
+                                .foregroundStyle(Tema.dorado)
+                                .font(.title3)
+                                .onTapGesture { sensacion = i }
+                        }
+                    }
+                    TextField("Qué aprendiste o qué te costó", text: $nota, axis: .vertical)
+                }
+            }
+            .navigationTitle("Anotar clase")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Guardar") {
+                        agregar()
+                        m.anotarClase(ClaseJJ(fecha: fecha, tipo: tipo, minutos: minutos, tecnicas: tecnicas, rounds: rounds,
+                                              finalizaciones: finalizaciones, meFinalizaron: meFinalizaron,
+                                              sensacion: sensacion, nota: nota), en: context)
+                        dismiss()
+                    }
+                }
+            }
+        }
+    }
+
+    private func agregar() {
+        let t = nuevaTecnica.trimmingCharacters(in: .whitespaces)
+        if !t.isEmpty && !tecnicas.contains(t) { tecnicas.append(t) }
+        nuevaTecnica = ""
+    }
+}
+
+// MARK: - Reflexión nocturna
+
+struct ReflexionView: View {
+    @Environment(\.modelContext) private var context
+    @ObservedObject private var m = Modulos.shared
+    @State private var animo = 3
+    @State private var bien = ""
+    @State private var mejorar = ""
+    @State private var gracias = ""
+    @State private var prioridad = ""
+    @State private var pensando = false
+    @State private var cargado = false
+
+    private static let caras = ["😞", "😕", "😐", "🙂", "🔥"]
+
+    var body: some View {
+        Form {
+            Section("¿Cómo estuvo el día?") {
+                HStack {
+                    ForEach(1...5, id: \.self) { i in
+                        Text(ReflexionView.caras[i - 1])
+                            .font(.system(size: i == animo ? 38 : 28))
+                            .opacity(i == animo ? 1 : 0.5)
+                            .frame(maxWidth: .infinity)
+                            .onTapGesture { withAnimation(.spring) { animo = i } }
+                    }
+                }
+            }
+            Section("¿Qué hiciste bien hoy?") { TextField("Aunque sea algo chico", text: $bien, axis: .vertical) }
+            Section("¿Qué vas a hacer mejor mañana?") { TextField("Una sola cosa", text: $mejorar, axis: .vertical) }
+            Section("¿Qué agradeces?") { TextField("A quién o qué", text: $gracias, axis: .vertical) }
+            Section("La prioridad de mañana") { TextField("Lo primero que harás", text: $prioridad) }
+            Section {
+                Button(m.reflexionDeHoy == nil ? "Guardar (+10 XP)" : "Actualizar") { guardar() }
+                    .disabled(bien.isEmpty && mejorar.isEmpty && gracias.isEmpty)
+                Stepper("Aviso a las \(m.d.horaReflexion):00", value: $m.d.horaReflexion, in: 18...23)
+                    .onChange(of: m.d.horaReflexion) { _, _ in m.programarReflexion() }
+            }
+            if let hoy = m.reflexionDeHoy {
+                Section("El Sensei") {
+                    if pensando {
+                        ProgressView("Leyendo tu día…")
+                    } else if !hoy.comentario.isEmpty {
+                        Text(hoy.comentario)
+                    } else {
+                        Button("Pedir un comentario a la IA") { comentar(hoy) }
+                        Text("Usa Apple Intelligence en tu iPhone; nada sale del teléfono.").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            Section("Ánimo · últimos 14 días") { GraficoAnimo(reflexiones: m.d.reflexiones) }
+            Section("Anteriores") {
+                ForEach(m.d.reflexiones.filter { !Calendar.current.isDateInToday($0.fecha) }.prefix(20)) { r in
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("\(ReflexionView.caras[max(0, min(4, r.animo - 1))]) \(r.fecha.formatted(.dateTime.weekday(.wide).day().month()))")
+                            .font(.subheadline.weight(.semibold))
+                        if !r.bien.isEmpty { Text("Bien: \(r.bien)").font(.caption) }
+                        if !r.mejorar.isEmpty { Text("Mejorar: \(r.mejorar)").font(.caption) }
+                        if !r.gracias.isEmpty { Text("Gracias: \(r.gracias)").font(.caption) }
+                    }
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(FondoAnimado(color: Color(red: 0.68, green: 0.52, blue: 0.98)))
+        .navigationTitle("Reflexión")
+        .onAppear {
+            guard !cargado else { return }
+            cargado = true
+            if let r = m.reflexionDeHoy {
+                animo = r.animo; bien = r.bien; mejorar = r.mejorar; gracias = r.gracias; prioridad = r.prioridad
+            }
+        }
+    }
+
+    private func guardar() {
+        let previo = m.reflexionDeHoy
+        m.guardarReflexion(Reflexion(id: previo?.id ?? UUID(), fecha: Date(), animo: animo, bien: bien, mejorar: mejorar,
+                                     gracias: gracias, prioridad: prioridad, comentario: previo?.comentario ?? ""), en: context)
+    }
+
+    private func comentar(_ r: Reflexion) {
+        pensando = true
+        Task { @MainActor in
+            let texto = await SenseiIA.escribir(
+                instrucciones: "Eres el Sensei de Dojo, profesor de jiu jitsu y mentor. Hablas en español de Chile, de tú, cálido y directo. Responde en 3 o 4 frases: reconoce lo bueno, da un consejo concreto para mañana y recuerda que su familia (sus hijos y su esposa) es su porqué.",
+                pedido: "Ánimo \(r.animo)/5. Hice bien: \(r.bien). Mejorar: \(r.mejorar). Agradezco: \(r.gracias). Prioridad de mañana: \(r.prioridad).")
+            pensando = false
+            let final = texto.isEmpty ? "La IA del iPhone no está disponible ahora. Lo que escribiste ya es el trabajo: mañana parte por «\(r.prioridad.isEmpty ? r.mejorar : r.prioridad)»." : texto
+            if let i = m.d.reflexiones.firstIndex(where: { $0.id == r.id }) { m.d.reflexiones[i].comentario = final }
+        }
+    }
+}
+
+struct GraficoAnimo: View {
+    let reflexiones: [Reflexion]
+
+    var body: some View {
+        let cal = Calendar.current
+        let hoy = cal.startOfDay(for: Date())
+        HStack(alignment: .bottom, spacing: 4) {
+            ForEach((0..<14).reversed(), id: \.self) { i in
+                let dia = cal.date(byAdding: .day, value: -i, to: hoy) ?? hoy
+                let a = reflexiones.first { cal.isDate($0.fecha, inSameDayAs: dia) }?.animo ?? 0
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(a == 0 ? Color.white.opacity(0.1) : Color(red: 0.68, green: 0.52, blue: 0.98).opacity(0.4 + Double(a) * 0.12))
+                    .frame(height: a == 0 ? 6 : CGFloat(a) * 14)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(height: 74, alignment: .bottom)
+    }
+}
+
+// MARK: - Vencimientos (calendario tributario, auto y hogar)
+
+struct FilaPlazo: View {
+    let plazo: Plazo
+    let alCumplir: () -> Void
+
+    var body: some View {
+        let dias = plazo.diasQueFaltan
+        HStack(spacing: 12) {
+            Image(systemName: plazo.categoria.icono).foregroundStyle(plazo.categoria.color).frame(width: 26)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(plazo.nombre).font(.subheadline).foregroundStyle(.white).lineLimit(2)
+                if let f = plazo.proximo {
+                    Text(f.formatted(.dateTime.weekday(.abbreviated).day().month()) + (plazo.monto > 0 ? " · $\(Formato.numero(plazo.monto))" : ""))
+                        .font(.caption).foregroundStyle(Tema.tenue)
+                }
+            }
+            Spacer()
+            if let dias {
+                Text(dias < 0 ? "Atrasado \(-dias) d" : (dias == 0 ? "Hoy" : "\(dias) d"))
+                    .font(.caption.weight(.bold).monospacedDigit())
+                    .foregroundStyle(dias < 0 ? Color.red : (dias <= 3 ? Color.orange : Tema.tenue))
+                Button(action: alCumplir) {
+                    Image(systemName: "checkmark.circle").font(.title3).foregroundStyle(Color.green)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+struct PlazosView: View {
+    @Environment(\.modelContext) private var context
+    @ObservedObject private var m = Modulos.shared
+    @State private var filtro: CategoriaPlazo?
+    @State private var plantillas = false
+    @State private var editando: Plazo?
+
+    private var lista: [Plazo] {
+        m.d.plazos.filter { filtro == nil || $0.categoria == filtro }
+            .sorted { ($0.diasQueFaltan ?? 9_999) < ($1.diasQueFaltan ?? 9_999) }
+    }
+
+    var body: some View {
+        List {
+            Section {
+                Picker("Filtro", selection: $filtro) {
+                    Text("Todos").tag(CategoriaPlazo?.none)
+                    ForEach(CategoriaPlazo.allCases) { c in Text(c.nombre).tag(CategoriaPlazo?.some(c)) }
+                }
+                .pickerStyle(.segmented)
+            }
+            if m.d.plazos.isEmpty {
+                Section {
+                    Text("Agrega tus vencimientos: F29, Previred, renta, permiso de circulación, revisión técnica, cuentas de la casa. Te aviso antes y ganas XP por cumplir a tiempo.")
+                        .font(.subheadline)
+                    Button("Agregar desde plantillas de Chile") { plantillas = true }
+                }
+            }
+            ForEach(lista) { p in
+                FilaPlazo(plazo: p) { m.cumplir(p, en: context) }
+                    .contentShape(Rectangle())
+                    .onTapGesture { editando = p }
+                    .swipeActions {
+                        Button("Quitar", role: .destructive) {
+                            m.d.plazos.removeAll { $0.id == p.id }
+                            m.programarPlazos()
+                        }
+                    }
+            }
+            Section {
+                Text("✓ marca listo el vencimiento más antiguo pendiente: +15 XP a tiempo, +3 atrasado. Las fechas son de referencia: si cae en día inhábil, rige el día hábil siguiente.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(FondoAnimado())
+        .navigationTitle("Vencimientos")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button("Plantillas de Chile") { plantillas = true }
+                    Button("Uno a mi medida") {
+                        editando = Plazo(nombre: "", categoria: .otro, dia: 1, meses: [], avisoDias: 3, monto: 0, nota: "")
+                    }
+                } label: { Image(systemName: "plus") }
+            }
+        }
+        .sheet(isPresented: $plantillas) { PlantillasPlazoView() }
+        .sheet(item: $editando) { p in EditarPlazoView(plazo: p) }
+    }
+}
+
+struct PlantillasPlazoView: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var m = Modulos.shared
+    @State private var elegidas: Set<String> = []
+    @State private var conRevision = false
+    @State private var digito = 0
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(CategoriaPlazo.allCases.filter { c in PlantillasPlazo.todas.contains { $0.categoria == c } }) { c in
+                    Section(c.nombre) {
+                        ForEach(PlantillasPlazo.todas.filter { $0.categoria == c }, id: \.nombre) { p in
+                            let ya = m.d.plazos.contains { $0.nombre == p.nombre }
+                            Button {
+                                if elegidas.contains(p.nombre) { elegidas.remove(p.nombre) } else { elegidas.insert(p.nombre) }
+                            } label: {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(p.nombre).foregroundStyle(.primary)
+                                        Text("Día \(p.dia) · \(p.textoMeses)").font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    Image(systemName: ya ? "checkmark.circle" : (elegidas.contains(p.nombre) ? "checkmark.circle.fill" : "circle"))
+                                        .foregroundStyle(ya ? Color.secondary : Tema.dorado)
+                                }
+                            }
+                            .disabled(ya)
+                        }
+                        if c == .auto {
+                            Toggle("Revisión técnica", isOn: $conRevision)
+                            if conRevision {
+                                Picker("Último dígito de la patente", selection: $digito) {
+                                    ForEach(0...9, id: \.self) { Text("\($0)") }
+                                }
+                                Text("Vence en \(Calendar.current.monthSymbols[PlantillasPlazo.mesRevisionTecnica(digito: digito) - 1]). Confírmalo en tu certificado: los autos nuevos siguen otra regla.")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Plantillas de Chile")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Agregar") {
+                        for p in PlantillasPlazo.todas where elegidas.contains(p.nombre) {
+                            var nuevo = p
+                            nuevo.id = UUID()
+                            nuevo.creado = Date()
+                            m.d.plazos.append(nuevo)
+                        }
+                        if conRevision {
+                            m.d.plazos.append(Plazo(nombre: "Revisión técnica", categoria: .auto, dia: 28,
+                                                    meses: [PlantillasPlazo.mesRevisionTecnica(digito: digito)], avisoDias: 14, monto: 0,
+                                                    nota: "Según el último dígito de la patente (\(digito))."))
+                        }
+                        m.programarPlazos()
+                        dismiss()
+                    }
+                    .disabled(elegidas.isEmpty && !conRevision)
+                }
+            }
+        }
+    }
+}
+
+struct EditarPlazoView: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var m = Modulos.shared
+    @State var plazo: Plazo
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Nombre", text: $plazo.nombre)
+                    Picker("Tipo", selection: $plazo.categoria) {
+                        ForEach(CategoriaPlazo.allCases) { Text($0.nombre).tag($0) }
+                    }
+                    Stepper("Vence el día \(plazo.dia)", value: $plazo.dia, in: 1...31)
+                    Stepper("Avisar \(plazo.avisoDias) días antes", value: $plazo.avisoDias, in: 0...30)
+                    TextField("Monto aproximado (opcional)", value: $plazo.monto, format: .number)
+                        .keyboardType(.numberPad)
+                }
+                Section("Meses en que vence") {
+                    Toggle("Todos los meses", isOn: Binding(
+                        get: { plazo.meses.isEmpty },
+                        set: { plazo.meses = $0 ? [] : [Calendar.current.component(.month, from: Date())] }))
+                    if !plazo.meses.isEmpty {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 8) {
+                            ForEach(1...12, id: \.self) { mes in
+                                let activo = plazo.meses.contains(mes)
+                                Text(Calendar.current.shortMonthSymbols[mes - 1])
+                                    .font(.caption.weight(.semibold))
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 8)
+                                    .background(activo ? Tema.dorado.opacity(0.85) : Color.white.opacity(0.08),
+                                                in: RoundedRectangle(cornerRadius: 8))
+                                    .foregroundStyle(activo ? Color.black : Color.white)
+                                    .onTapGesture {
+                                        if activo { if plazo.meses.count > 1 { plazo.meses.removeAll { $0 == mes } } }
+                                        else { plazo.meses.append(mes) }
+                                    }
+                            }
+                        }
+                    }
+                }
+                Section("Nota") { TextField("Detalle", text: $plazo.nota, axis: .vertical) }
+                if !plazo.cumplidos.isEmpty {
+                    Section("Cumplidos") {
+                        Text(plazo.cumplidos.sorted().reversed().joined(separator: ", ")).font(.caption)
+                    }
+                }
+            }
+            .navigationTitle(plazo.nombre.isEmpty ? "Nuevo vencimiento" : plazo.nombre)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Guardar") {
+                        if let i = m.d.plazos.firstIndex(where: { $0.id == plazo.id }) {
+                            m.d.plazos[i] = plazo
+                        } else {
+                            m.d.plazos.append(plazo)
+                        }
+                        m.programarPlazos()
+                        dismiss()
+                    }
+                    .disabled(plazo.nombre.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Logros y retos
+
+struct Logro: Identifiable {
+    let id: String
+    let icono: String
+    let detalle: String
+    let valor: Int
+    let meta: Int
+    var logrado: Bool { valor >= meta }
+}
+
+struct LogrosView: View {
+    @Environment(\.modelContext) private var context
+    @ObservedObject private var m = Modulos.shared
+    @Query private var tareas: [TaskItem]
+    @Query private var vicios: [Vice]
+    @Query private var eventos: [XPEvent]
+    @AppStorage("inicio") private var inicio: Double = 0
+    @State private var elegirReto = false
+
+    private var logros: [Logro] {
+        let p = Game.progreso(events: eventos, inicio: Date(timeIntervalSince1970: inicio))
+        let hechas = tareas.filter { $0.isDone && !$0.anulada }.count
+        let minutosJJ = m.d.clases.reduce(0) { $0 + $1.minutos }
+        let finalizaciones = m.d.clases.reduce(0) { $0 + $1.finalizaciones }
+        let minutosFamilia = m.d.momentos.reduce(0) { $0 + $1.minutos }
+        let limpio = vicios.filter { !$0.archivado }.map(\.diasLimpio).max() ?? 0
+        let cumplidos = m.d.plazos.reduce(0) { $0 + $1.cumplidos.count }
+        return [
+            Logro(id: "Primer paso", icono: "shoeprints.fill", detalle: "Completa tu primera tarea", valor: hechas, meta: 1),
+            Logro(id: "Constante", icono: "flame", detalle: "Racha de 7 días", valor: p.racha, meta: 7),
+            Logro(id: "Imparable", icono: "flame.fill", detalle: "Racha de 30 días", valor: p.racha, meta: 30),
+            Logro(id: "Mil", icono: "bolt.fill", detalle: "1.000 XP", valor: p.xpTotal, meta: 1_000),
+            Logro(id: "Cinco mil", icono: "bolt.circle.fill", detalle: "5.000 XP", valor: p.xpTotal, meta: 5_000),
+            Logro(id: "Planificador", icono: "checklist", detalle: "100 tareas completadas", valor: hechas, meta: 100),
+            Logro(id: "Tatami", icono: "figure.martial.arts", detalle: "10 clases de jiu jitsu", valor: m.d.clases.count, meta: 10),
+            Logro(id: "Cien horas", icono: "clock.badge.checkmark.fill", detalle: "100 horas de tatami", valor: minutosJJ / 60, meta: 100),
+            Logro(id: "Finalizador", icono: "hand.raised.fill", detalle: "25 finalizaciones", valor: finalizaciones, meta: 25),
+            Logro(id: "Papá presente", icono: "figure.2.and.child.holdinghands", detalle: "20 momentos en familia", valor: m.d.momentos.count, meta: 20),
+            Logro(id: "Tiempo de calidad", icono: "heart.fill", detalle: "50 horas en familia", valor: minutosFamilia / 60, meta: 50),
+            Logro(id: "Mente clara", icono: "moon.stars", detalle: "7 reflexiones", valor: m.d.reflexiones.count, meta: 7),
+            Logro(id: "Diario de guerrero", icono: "moon.stars.fill", detalle: "30 reflexiones", valor: m.d.reflexiones.count, meta: 30),
+            Logro(id: "Libre", icono: "shield.lefthalf.filled", detalle: "30 días limpio", valor: limpio, meta: 30),
+            Logro(id: "Libre de verdad", icono: "shield.fill", detalle: "100 días limpio", valor: limpio, meta: 100),
+            Logro(id: "Al día", icono: "building.columns.fill", detalle: "12 vencimientos cumplidos", valor: cumplidos, meta: 12),
+            Logro(id: "Retador", icono: "trophy.fill", detalle: "Completa 3 retos", valor: m.d.retos.filter(\.completado).count, meta: 3)
+        ]
+    }
+
+    var body: some View {
+        let lista = logros
+        ScrollView {
+            VStack(spacing: 14) {
+                TituloSeccion(texto: "Retos activos")
+                let activos = m.d.retos.filter { !$0.completado && !$0.vencido }
+                if activos.isEmpty {
+                    Tarjeta {
+                        Text("Un reto tiene meta, plazo y premio de \(TipoReto.reflexion21.premio) XP. Elige uno.")
+                            .font(.subheadline).foregroundStyle(Tema.tenue)
+                    }
+                }
+                ForEach(activos) { r in
+                    let v = m.progreso(r, tareas: tareas, vicios: vicios, eventos: eventos)
+                    Tarjeta {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Image(systemName: r.tipo.icono).foregroundStyle(Tema.dorado)
+                                Text(r.tipo.nombre).font(.headline)
+                                Spacer()
+                                Text("\(min(v, r.tipo.meta))/\(r.tipo.meta)").font(.subheadline.monospacedDigit().weight(.bold))
+                            }
+                            BarraProgreso(valor: Double(v) / Double(r.tipo.meta), color: Tema.dorado)
+                            Text("\(r.tipo.detalle) Termina el \(r.fin.formatted(.dateTime.day().month())).")
+                                .font(.caption).foregroundStyle(Tema.tenue)
+                        }
+                    }
+                }
+                Button {
+                    elegirReto = true
+                } label: {
+                    Label("Empezar un reto", systemImage: "flag.checkered").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+
+                TituloSeccion(texto: "Logros · \(lista.filter(\.logrado).count) de \(lista.count)")
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+                    ForEach(lista) { l in MedallaLogro(logro: l) }
+                }
+
+                let pasados = m.d.retos.filter { $0.completado || $0.vencido }
+                if !pasados.isEmpty {
+                    TituloSeccion(texto: "Historial de retos")
+                    Tarjeta {
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(pasados.reversed()) { r in
+                                Label("\(r.tipo.nombre) · \(r.completado ? "cumplido" : "no alcanzado")",
+                                      systemImage: r.completado ? "checkmark.seal.fill" : "xmark.seal")
+                                    .font(.subheadline)
+                                    .foregroundStyle(r.completado ? Color.green : Tema.tenue)
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(16)
+        }
+        .background(FondoAnimado(color: Color(red: 1.0, green: 0.55, blue: 0.20)))
+        .navigationTitle("Logros y retos")
+        .onAppear { m.revisarRetos(en: context) }
+        .confirmationDialog("Elige un reto", isPresented: $elegirReto, titleVisibility: .visible) {
+            ForEach(TipoReto.allCases.filter { t in !m.d.retos.contains { $0.tipo == t && !$0.completado && !$0.vencido } }) { t in
+                Button("\(t.nombre) (\(t.plazoDias) días)") {
+                    m.d.retos.append(RetoActivo(tipo: t, inicio: Date()))
+                }
+            }
+        }
+    }
+}
+
+struct MedallaLogro: View {
+    let logro: Logro
+
+    var body: some View {
+        VStack(spacing: 6) {
+            ZStack {
+                Circle()
+                    .fill(logro.logrado
+                          ? AnyShapeStyle(LinearGradient(colors: [Color(red: 1, green: 0.88, blue: 0.5), Tema.dorado, Color(red: 0.7, green: 0.45, blue: 0.1)],
+                                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                          : AnyShapeStyle(Color.white.opacity(0.06)))
+                Circle().stroke(logro.logrado ? Color.white.opacity(0.6) : Color.white.opacity(0.12), lineWidth: 1.5)
+                Image(systemName: logro.logrado ? logro.icono : "lock.fill")
+                    .font(.title2)
+                    .foregroundStyle(logro.logrado ? Color.black.opacity(0.75) : Tema.tenue)
+            }
+            .frame(width: 64, height: 64)
+            .shadow(color: logro.logrado ? Tema.dorado.opacity(0.6) : .clear, radius: 10)
+            .girable3D(maximo: 35)
+            Text(logro.id).font(.caption.weight(.semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+            Text(logro.logrado ? logro.detalle : "\(min(logro.valor, logro.meta))/\(logro.meta)")
+                .font(.caption2).foregroundStyle(Tema.tenue).lineLimit(2).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+}
+
+// MARK: - Piezas comunes
+
+struct AnilloMeta: View {
+    let valor: Double
+    let meta: Double
+    let color: Color
+    let titulo: String
+    let subtitulo: String
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(color.opacity(0.15), lineWidth: 14)
+            Circle()
+                .trim(from: 0, to: min(1, valor / meta))
+                .stroke(AngularGradient(colors: [color.opacity(0.6), color], center: .center),
+                        style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .shadow(color: color.opacity(0.6), radius: 8)
+                .animation(.spring(duration: 0.8), value: valor)
+            VStack(spacing: 2) {
+                Text(titulo).font(.title2.weight(.bold).monospacedDigit()).foregroundStyle(.white)
+                Text(subtitulo).font(.caption).foregroundStyle(Tema.tenue)
+            }
+        }
+        .padding(6)
+    }
+}
+
+/// Chips que se acomodan en varias líneas.
+struct FlujoChips: View {
+    let items: [String]
+    let seleccion: Set<String>
+    var alTocar: ((String) -> Void)?
+    var alQuitar: ((String) -> Void)?
+
+    var body: some View {
+        DisposicionFlujo(espacio: 8) {
+            ForEach(items, id: \.self) { item in
+                let activo = seleccion.contains(item)
+                Text(item)
+                    .font(.caption.weight(.medium))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(activo ? Tema.dorado : Color.white.opacity(0.1), in: Capsule())
+                    .foregroundStyle(activo ? Color.black : Color.white)
+                    .onTapGesture { alTocar?(item) }
+                    .onLongPressGesture { alQuitar?(item) }
+            }
+        }
+    }
+}
+
+struct DisposicionFlujo: Layout {
+    var espacio: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let ancho = proposal.width ?? 320
+        var x: CGFloat = 0, y: CGFloat = 0, alto: CGFloat = 0
+        for s in subviews {
+            let t = s.sizeThatFits(.unspecified)
+            if x + t.width > ancho && x > 0 { x = 0; y += alto + espacio; alto = 0 }
+            x += t.width + espacio
+            alto = max(alto, t.height)
+        }
+        return CGSize(width: ancho, height: y + alto)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, alto: CGFloat = 0
+        for s in subviews {
+            let t = s.sizeThatFits(.unspecified)
+            if x + t.width > bounds.maxX && x > bounds.minX { x = bounds.minX; y += alto + espacio; alto = 0 }
+            s.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(t))
+            x += t.width + espacio
+            alto = max(alto, t.height)
+        }
+    }
+}

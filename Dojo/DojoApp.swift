@@ -54,6 +54,7 @@ struct ContentView: View {
             Game.reponerAvisos(en: context)
             LugaresAuto.shared.actualizar()
             RevisionSemanalView.programarAviso()
+            Modulos.shared.alAbrir(en: context)
             for v in vicios { Detonantes.programarRiesgo(v) }
             Task { @MainActor in await Salud.importar(en: context) }
             Libertad.programarRecordatorios(vicios)
@@ -80,6 +81,7 @@ struct ContentView: View {
                 Game.cierreDiario(en: context)
                 Game.generarRutinas(en: context)
                 Game.premiarDiasLimpios(vicios, en: context)
+                Modulos.shared.alAbrir(en: context)
             }
         }
     }

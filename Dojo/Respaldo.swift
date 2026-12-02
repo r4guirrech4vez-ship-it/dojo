@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 // MARK: - Formato del respaldo (JSON)
 
 struct RespaldoDojo: Codable {
+    static let clavesExtras = [Modulos.clave, "marcasEjercicios"]
     var version = 1
     var creado = Date()
     var inicio: Double
@@ -20,6 +21,8 @@ struct RespaldoDojo: Codable {
     var productos: [ProductoR]?
     var compras: [CompraR]?
     var movimientos: [MovimientoR]?
+    /// Datos guardados fuera de la base: módulos de la fase 4, marcas de ejercicios, hábitos, etc.
+    var extras: [String: Data]?
 
     struct TareaR: Codable {
         var title: String, areaRaw: String, dificultadRaw: Int, dueDate: Date?, remind: Bool
@@ -125,7 +128,8 @@ enum Respaldo {
             movimientos: todos(Movimiento.self).map {
                 .init(tipoRaw: $0.tipoRaw, monto: $0.monto, categoria: $0.categoria, descripcion: $0.descripcion, fecha: $0.fecha,
                       medio: $0.medio, boleta: $0.boleta, anulado: $0.anulado, motivoAnulacion: $0.motivoAnulacion, createdAt: $0.createdAt)
-            }
+            },
+            extras: Dictionary(uniqueKeysWithValues: RespaldoDojo.clavesExtras.compactMap { k in d.data(forKey: k).map { (k, $0) } })
         )
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
@@ -263,6 +267,8 @@ enum Respaldo {
         if r.inicio > 0 { d.set(r.inicio, forKey: "inicio") }
         d.set(r.rango, forKey: "rango")
         if r.cierreHasta > 0 { d.set(r.cierreHasta, forKey: "cierreHasta") }
+        for (k, v) in r.extras ?? [:] where RespaldoDojo.clavesExtras.contains(k) { d.set(v, forKey: k) }
+        Modulos.shared.recargar()
         return r
     }
 

@@ -43,6 +43,12 @@ struct HoyView: View {
 
                     CheckinVicios(vicios: vicios)
 
+                    TarjetaNoche()
+
+                    TarjetaVencimientos()
+
+                    AccesosModulos()
+
                     HStack(spacing: 10) {
                         Dato(valor: "\(p.racha)", titulo: "Racha", icono: "flame.fill",
                              color: Color(red: 1.0, green: 0.55, blue: 0.20))

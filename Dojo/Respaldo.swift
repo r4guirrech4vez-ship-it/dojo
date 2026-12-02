@@ -38,6 +38,7 @@ struct RespaldoDojo: Codable {
         var name: String, since: Date, relapses: Int, lastAwarded: Date, createdAt: Date, archivado: Bool
         var porQue: String?, fotoMotivo: Data?, disparadores: String?, planB: String?, ahorroDiario: Int?
         var recordatorioActivo: Bool?, horaRecordatorio: Int?, minutoRecordatorio: Int?, ganasResistidas: Int?
+        var checkins: String? = nil
     }
     struct RutinaR: Codable {
         var clave: String, nombre: String, areaRaw: String, dificultadRaw: Int, diasRaw: String, hora: Int, minuto: Int
@@ -99,7 +100,8 @@ enum Respaldo {
                       createdAt: $0.createdAt, archivado: $0.archivado, porQue: $0.porQue, fotoMotivo: $0.fotoMotivo,
                       disparadores: $0.disparadores, planB: $0.planB, ahorroDiario: $0.ahorroDiario,
                       recordatorioActivo: $0.recordatorioActivo, horaRecordatorio: $0.horaRecordatorio,
-                      minutoRecordatorio: $0.minutoRecordatorio, ganasResistidas: $0.ganasResistidas)
+                      minutoRecordatorio: $0.minutoRecordatorio, ganasResistidas: $0.ganasResistidas,
+                      checkins: $0.checkins)
             },
             eventos: todos(XPEvent.self).map {
                 .init(date: $0.date, amount: $0.amount, areaRaw: $0.areaRaw, reason: $0.reason,
@@ -203,6 +205,7 @@ enum Respaldo {
             x.horaRecordatorio = v.horaRecordatorio ?? 8
             x.minutoRecordatorio = v.minutoRecordatorio ?? 0
             x.ganasResistidas = v.ganasResistidas ?? 0
+            x.checkins = v.checkins ?? ""
             context.insert(x)
         }
         for e in r.eventos {

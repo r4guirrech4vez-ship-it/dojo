@@ -92,7 +92,7 @@ enum Libertad {
         var nuevos: [UNNotificationRequest] = []
         for v in vicios where !v.archivado && v.recordatorioActivo {
             let clave = Int(v.createdAt.timeIntervalSince1970)
-            for d in 0..<30 {
+            for d in 0..<3 {
                 guard let dia = cal.date(byAdding: .day, value: d, to: hoy),
                       let cuando = cal.date(bySettingHour: v.horaRecordatorio, minute: v.minutoRecordatorio, second: 0, of: dia),
                       cuando > Date() else { continue }

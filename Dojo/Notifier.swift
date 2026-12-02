@@ -14,6 +14,8 @@ enum Notifier {
             ("-r1", 10, "Sigue pendiente"),
             ("-r2", 20, "Última llamada: complétala o pierdes la XP")
         ]
+        // iOS guarda como máximo 64 avisos pendientes: lo lejano se programa al abrir la app (Game.reponerAvisos).
+        guard fecha < Date().addingTimeInterval(Game.ventanaAvisos) else { return }
         for r in repeticiones {
             let cuando = fecha.addingTimeInterval(Double(r.minutos) * 60)
             guard cuando > Date() else { continue }
@@ -54,7 +56,7 @@ enum Notifier {
         }
         centro.removePendingNotificationRequests(withIdentifiers: ids)
         guard avisosPeligro else { return }
-        for d in 0..<7 {
+        for d in 0..<2 {
             if d == 0 && xpHoy >= Game.metaDiaria { continue }
             guard let dia = cal.date(byAdding: .day, value: d, to: hoy) else { continue }
             for (hora, minuto) in [(18, 0), (20, 30)] {
@@ -84,7 +86,7 @@ enum Notifier {
     static func programarCierreDiario(hora: Int = 21, minuto: Int = 30) {
         let content = UNMutableNotificationContent()
         content.title = "Cierra tu día"
-        content.body = "Registra tus 24 horas: cada hora sin registrar resta 10 XP. Planifica las tareas de mañana para que valgan el 100%."
+        content.body = "Registra tus horas (2 h de tolerancia; cada hora extra sin registrar resta 10 XP) y confirma tu día limpio. Planifica las tareas de mañana para que valgan el 100%."
         content.sound = .default
         var comps = DateComponents()
         comps.hour = hora

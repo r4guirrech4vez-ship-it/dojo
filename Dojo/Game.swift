@@ -404,7 +404,7 @@ enum Game {
             let minutos = min(1440, registros
                 .filter { cal.isDate($0.date, inSameDayAs: dia) }
                 .reduce(0) { $0 + $1.minutes })
-            let horas = (minutosDisponibles(el: dia) - minutos) / 60
+            let horas = max(0, (minutosDisponibles(el: dia) - minutos) / 60 - horasTolerancia)
             if horas > 0 {
                 let fechaAsiento = cal.date(byAdding: .minute, value: 1439, to: dia) ?? dia
                 context.insert(XPEvent(amount: -castigoHoraSinRegistro * horas, area: .disciplina,
@@ -431,11 +431,15 @@ enum Game {
     /// Minutos que había que registrar ese día: 1440, salvo el primer día, que cuenta solo desde que partiste.
     static func minutosDisponibles(el dia: Date) -> Int {
         let cal = Calendar.current
-        let desde = cierreDesde
-        guard cal.isDate(desde, inSameDayAs: dia) else { return 1440 }
-        let fin = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: dia)) ?? dia
+        let ini = cal.startOfDay(for: dia)
+        let fin = cal.date(byAdding: .day, value: 1, to: ini) ?? ini.addingTimeInterval(86_400)
+        // Días de cambio de hora en Chile duran 23 o 25 h.
+        let desde = cal.isDate(cierreDesde, inSameDayAs: dia) ? cierreDesde : ini
         return max(0, Int(fin.timeIntervalSince(desde) / 60))
     }
+
+    /// Horas sin registrar que no se castigan (traslados, imprevistos).
+    static let horasTolerancia = 2
 
     /// Arreglos de una sola vez sobre la bitácora (con asientos de corrección, nada se borra):
     /// 1) el cierre del primer día cobró las horas antes de que empezaras a usar Dojo;
@@ -496,23 +500,8 @@ enum Game {
     /// Entrega XP por cada día completo sin recaer, desde la última vez que se revisó.
     @MainActor
     static func premiarDiasLimpios(_ vicios: [Vice], en context: ModelContext) {
-        let cal = Calendar.current
-        let hoy = cal.startOfDay(for: Date())
-        for v in vicios where !v.archivado {
-            var dia = cal.startOfDay(for: v.lastAwarded)
-            var n = 0
-            // Cada día completo ganado queda en ese día (a las 23:59), no en el día en que abres la app.
-            while dia < hoy && n < 60 {
-                if let fecha = cal.date(byAdding: .minute, value: 1439, to: dia) {
-                    context.insert(XPEvent(amount: xpPorDiaLimpio, area: .disciplina,
-                                           reason: "Día limpio sin \(v.name)", date: fecha, evidencia: .neutra))
-                }
-                guard let sig = cal.date(byAdding: .day, value: 1, to: dia) else { break }
-                dia = sig
-                n += 1
-            }
-            if n > 0 { v.lastAwarded = Date() }
-        }
+        // Desde el 02-12 los días limpios se ganan con el check-in diario (Game.confirmarLimpio).
+        for v in vicios where !v.archivado { v.lastAwarded = Date() }
         try? context.save()
     }
 

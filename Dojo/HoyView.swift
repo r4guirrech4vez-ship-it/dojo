@@ -36,8 +36,12 @@ struct HoyView: View {
                 VStack(spacing: 16) {
                     encabezado(p)
 
+                    AvisoFirma()
+
                     AnilloXP(xpHoy: p.xpHoy).girable3D().paralaje(6)
                         .padding(.vertical, 6)
+
+                    CheckinVicios(vicios: vicios)
 
                     HStack(spacing: 10) {
                         Dato(valor: "\(p.racha)", titulo: "Racha", icono: "flame.fill",

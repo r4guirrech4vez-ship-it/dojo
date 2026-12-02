@@ -44,10 +44,12 @@ struct ContentView: View {
             Candado.shared.desbloquear()
             Notifier.programarCierreDiario()
             Game.corregirBitacora(en: context)
+            Game.cerrarVencidas(en: context)
             Game.cierreDiario(en: context)
             Game.generarRutinas(en: context)
             Game.premiarDiasLimpios(vicios, en: context)
-            Respaldo.automatico(context)
+            Respaldo.automatico(context, forzar: (Firma.horasRestantes ?? 999) < 48)
+            Game.reponerAvisos(en: context)
             Libertad.programarRecordatorios(vicios)
             Game.actualizarWidgets(en: context)
             Notifier.programarPeligro(xpHoy: Game.xpDeHoy(en: context))
@@ -65,6 +67,9 @@ struct ContentView: View {
                 Candado.shared.desbloquear()
             }
             if nueva == .active {
+                Game.cerrarVencidas(en: context)
+                Game.reponerAvisos(en: context)
+                Libertad.programarRecordatorios(vicios)
                 Game.cierreDiario(en: context)
                 Game.generarRutinas(en: context)
                 Game.premiarDiasLimpios(vicios, en: context)

@@ -1,34 +1,70 @@
 import SwiftUI
 
 enum Tema {
-    static let fondo = Color(red: 0.055, green: 0.065, blue: 0.10)
+    static let fondo = Color(red: 0.039, green: 0.035, blue: 0.031)
+    static let grafito = Color(red: 0.105, green: 0.093, blue: 0.082)
+    static let dorado = Color(red: 0.91, green: 0.75, blue: 0.50)
+    static let luzOro = Color(red: 1, green: 0.91, blue: 0.70)
+    static let bronce = Color(red: 0.58, green: 0.36, blue: 0.16)
+    static let jade = Color(red: 0.42, green: 0.84, blue: 0.64)
+    static let tenue = Color(red: 0.78, green: 0.74, blue: 0.69)
     static let tarjeta = Color.white.opacity(0.06)
     static let borde = Color.white.opacity(0.08)
-    static let dorado = Color(red: 0.95, green: 0.75, blue: 0.25)
-    static let tenue = Color.white.opacity(0.55)
+    static let radio: CGFloat = 18
+    static let margen: CGFloat = 16
+    static let separacion: CGFloat = 12
+}
+
+struct SuperficieDojo: ViewModifier {
+    var destacada = false
+
+    func body(content: Content) -> some View {
+        let forma = RoundedRectangle(cornerRadius: Tema.radio, style: .continuous)
+        content
+            .background(
+                LinearGradient(colors: [Tema.grafito.opacity(0.90), Tema.fondo.opacity(0.97)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing),
+                in: forma
+            )
+            .overlay {
+                forma.strokeBorder(
+                    LinearGradient(colors: [Tema.dorado.opacity(destacada ? 0.56 : 0.25),
+                                            Tema.borde, Tema.bronce.opacity(destacada ? 0.37 : 0.20)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 1
+                )
+                .allowsHitTesting(false)
+            }
+            .shadow(color: .black.opacity(0.32), radius: 12, y: 6)
+    }
+}
+
+struct PresionDojo: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reducirMovimiento ? 0.98 : 1)
+            .brightness(configuration.isPressed ? 0.10 : 0)
+            .animation(reducirMovimiento ? nil : .snappy(duration: 0.22), value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, pulsado in pulsado }
+    }
 }
 
 struct Tarjeta<Contenido: View>: View {
+    let destacada: Bool
     let contenido: Contenido
 
-    init(@ViewBuilder contenido: () -> Contenido) {
+    init(destacada: Bool = false, @ViewBuilder contenido: () -> Contenido) {
+        self.destacada = destacada
         self.contenido = contenido()
     }
 
     var body: some View {
         contenido
-            .padding(16)
+            .padding(Tema.margen)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .stroke(
-                        LinearGradient(colors: [Color.white.opacity(0.22), Color.white.opacity(0.04)],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing),
-                        lineWidth: 1
-                    )
-            )
-            .entrada3D()
+            .modifier(SuperficieDojo(destacada: destacada))
     }
 }
 

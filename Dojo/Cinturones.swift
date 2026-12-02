@@ -14,12 +14,13 @@ extension Cinturon {
         }
     }
 
-    /// Color de las costuras de la tela.
-    var costura: Color {
+    var imagenTela: String {
         switch self {
-        case .blanco: return Color.black.opacity(0.18)
-        case .negro: return Color(red: 1.0, green: 0.80, blue: 0.30).opacity(0.35)
-        default: return Color.white.opacity(0.22)
+        case .blanco: return "CinturonBlanco"
+        case .azul: return "CinturonAzul"
+        case .morado: return "CinturonMorado"
+        case .cafe: return "CinturonCafe"
+        case .negro: return "CinturonNegro"
         }
     }
 
@@ -43,99 +44,30 @@ private func azar(_ i: Int, _ semilla: Double) -> Double {
     frac(sin(Double(i) * semilla) * 43758.5453)
 }
 
-// MARK: - Tela del cinturón
+// MARK: - Cinturón textil
 
-private struct Costuras: Shape {
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        for f in [0.2, 0.5, 0.8] {
-            let y = rect.minY + rect.height * f
-            p.move(to: CGPoint(x: rect.minX, y: y))
-            p.addLine(to: CGPoint(x: rect.maxX, y: y))
-        }
-        return p
-    }
-}
-
-private struct Tela: View {
-    let cinturon: Cinturon
-
-    var body: some View {
-        ZStack {
-            Rectangle().fill(cinturon.color)
-            // Volumen: luz arriba, sombra abajo.
-            LinearGradient(colors: [Color.white.opacity(0.28), Color.clear, Color.black.opacity(0.35)],
-                           startPoint: .top, endPoint: .bottom)
-            Costuras()
-                .stroke(cinturon.costura, style: StrokeStyle(lineWidth: 0.8, dash: [3, 2.5]))
-        }
-    }
-}
-
-// MARK: - Cinturón dibujado
-
-/// Dibujo del cinturón con sus grados. Con `brilla` tiene aura que respira y un barrido de luz.
 struct CinturonView: View {
     let rango: Rango
     var alto: CGFloat = 34
-    var brilla: Bool = false
-
-    @State private var barrido = false
-    @State private var respira = false
+    var brilla = false
 
     var body: some View {
-        HStack(spacing: 0) {
-            Tela(cinturon: rango.cinturon)
-            HStack(spacing: 6) {
-                ForEach(0..<rango.grados, id: \.self) { _ in
-                    Rectangle()
-                        .fill(LinearGradient(colors: [Color.white, Color(white: 0.82)], startPoint: .top, endPoint: .bottom))
-                        .frame(width: 6)
-                        .transition(.scale(scale: 0.1, anchor: .bottom).combined(with: .opacity))
+        VStack(spacing: 3) {
+            Image(rango.cinturon.imagenTela)
+                .resizable()
+                .scaledToFit()
+                .frame(height: alto)
+                .shadow(color: rango.cinturon.aura.opacity(brilla ? 0.32 : 0), radius: 13)
+            if rango.grados > 0 {
+                HStack(spacing: 3) {
+                    ForEach(0..<rango.grados, id: \.self) { _ in
+                        Capsule().fill(Tema.luzOro).frame(width: 7, height: 2)
+                    }
                 }
             }
-            .padding(.horizontal, 10)
-            .frame(width: 78, alignment: .trailing)
-            .frame(maxHeight: .infinity)
-            .background(
-                ZStack {
-                    rango.cinturon.barra
-                    LinearGradient(colors: [Color.white.opacity(0.18), Color.clear, Color.black.opacity(0.4)],
-                                   startPoint: .top, endPoint: .bottom)
-                }
-            )
-            Tela(cinturon: rango.cinturon).frame(width: 20)
         }
-        .frame(height: alto)
-        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-        .overlay(
-            GeometryReader { geo in
-                LinearGradient(colors: [Color.clear, Color.white.opacity(0.6), Color.clear],
-                               startPoint: .leading, endPoint: .trailing)
-                    .frame(width: 70)
-                    .rotationEffect(.degrees(18))
-                    .offset(x: barrido ? geo.size.width + 70 : -140)
-                    .opacity(brilla ? 1 : 0)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-            .allowsHitTesting(false)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .stroke(Color.white.opacity(0.18), lineWidth: 1)
-        )
-        .shadow(color: rango.cinturon.aura.opacity(brilla ? (respira ? 0.75 : 0.25) : 0),
-                radius: brilla ? (respira ? 22 : 10) : 0, y: 2)
-        .animation(.spring(response: 0.5, dampingFraction: 0.6), value: rango.indice)
-        .onAppear {
-            guard brilla else { return }
-            withAnimation(.linear(duration: 2.8).repeatForever(autoreverses: false)) {
-                barrido = true
-            }
-            withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) {
-                respira = true
-            }
-        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(rango.titulo)
     }
 }
 
@@ -268,6 +200,7 @@ struct AscensoView: View {
     var vistaPrevia: Bool = false
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @State private var fase = 0
     @State private var mostrado: Rango
     @State private var destello = 0.0
@@ -287,7 +220,9 @@ struct AscensoView: View {
         ZStack {
             Color.black.ignoresSafeArea()
 
-            if fase >= 3 {
+            if reducirMovimiento {
+                EscenarioDojo().ignoresSafeArea()
+            } else if fase >= 3 {
                 RayosLuz(color: cinturon.aura)
                     .transition(.opacity)
                 FondoAnimado(color: cinturon == .negro ? Color.red : cinturon.aura)
@@ -298,8 +233,10 @@ struct AscensoView: View {
                     .transition(.opacity)
             }
 
-            OndaExpansiva(color: cinturon.aura, activa: fase >= 1)
-                .offset(y: -40)
+            if !reducirMovimiento {
+                OndaExpansiva(color: cinturon.aura, activa: fase >= 1)
+                    .offset(y: -40)
+            }
 
             VStack(spacing: 22) {
                 Spacer()
@@ -309,7 +246,7 @@ struct AscensoView: View {
                         Text(String(letra))
                             .opacity(fase >= 3 ? 1 : 0)
                             .offset(y: fase >= 3 ? 0 : 18)
-                            .animation(.spring(response: 0.45, dampingFraction: 0.55).delay(Double(i) * 0.06), value: fase)
+                            .animation(reducirMovimiento ? nil : .spring(response: 0.45, dampingFraction: 0.55).delay(Double(i) * 0.06), value: fase)
                     }
                 }
                 .font(.caption.weight(.heavy))
@@ -322,7 +259,7 @@ struct AscensoView: View {
                     .blur(radius: fase >= 2 ? 0 : 18)
                     .opacity(fase >= 2 ? 1 : 0)
                     .rotation3DEffect(.degrees(fase >= 2 ? 0 : 100), axis: (x: 0.2, y: 1, z: 0), perspective: 0.6)
-                    .offset(y: flota ? -5 : 5)
+                    .offset(y: reducirMovimiento ? 0 : (flota ? -5 : 5))
 
                 Text(rango.titulo)
                     .font(.system(size: 28, weight: .bold, design: .rounded))
@@ -370,8 +307,10 @@ struct AscensoView: View {
                 .disabled(fase < 4)
             }
 
-            Estallido(colores: cinturon.confeti, inicio: inicioEstallido, cantidad: cinturon == .negro ? 160 : 110)
-                .ignoresSafeArea()
+            if !reducirMovimiento {
+                Estallido(colores: cinturon.confeti, inicio: inicioEstallido, cantidad: cinturon == .negro ? 160 : 110)
+                    .ignoresSafeArea()
+            }
 
             Color.white
                 .opacity(destello)
@@ -406,6 +345,11 @@ struct AscensoView: View {
 
     @MainActor
     private func secuencia() async {
+        if reducirMovimiento {
+            mostrado = rango
+            fase = 4
+            return
+        }
         await esperar(0.25)
         // 1. Destello y ondas.
         destello = 0.9

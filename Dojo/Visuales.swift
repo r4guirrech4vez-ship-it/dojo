@@ -52,7 +52,9 @@ struct FondoAnimado: View {
 
 struct AnilloXP: View {
     let xpHoy: Int
-    var tamano: CGFloat = 190
+
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+    @ScaledMetric(relativeTo: .largeTitle) private var tamano: CGFloat = 184
 
     private var avance: Double {
         min(1, Double(max(0, xpHoy)) / Double(Game.metaDiaria))
@@ -60,37 +62,67 @@ struct AnilloXP: View {
 
     private var cumplido: Bool { xpHoy >= Game.metaDiaria }
 
-    private var colores: [Color] {
-        cumplido
-            ? [Color(red: 0.30, green: 0.85, blue: 0.60), Color(red: 0.55, green: 0.95, blue: 0.45), Color(red: 0.30, green: 0.85, blue: 0.60)]
-            : [Color(red: 1.0, green: 0.55, blue: 0.20), Tema.dorado, Color(red: 1.0, green: 0.90, blue: 0.55)]
-    }
-
     var body: some View {
-        ZStack {
-            Circle()
-                .stroke(Color.white.opacity(0.08), lineWidth: 18)
-            Circle()
-                .trim(from: 0, to: CGFloat(max(0.004, avance)))
-                .stroke(
-                    AngularGradient(colors: colores, center: .center),
-                    style: StrokeStyle(lineWidth: 18, lineCap: .round)
-                )
-                .rotationEffect(.degrees(-90))
-                .shadow(color: (cumplido ? Color.green : Tema.dorado).opacity(0.65), radius: 14)
-                .animation(.spring(response: 0.8, dampingFraction: 0.7), value: avance)
-            VStack(spacing: 0) {
-                Text("\(xpHoy)")
-                    .font(.system(size: 54, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .animation(.snappy, value: xpHoy)
-                Text(cumplido ? "día cumplido" : "de \(Game.metaDiaria) XP hoy")
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(cumplido ? Color.green : Tema.tenue)
+        let lado = min(tamano, 220)
+        let metal = AngularGradient(colors: [Tema.luzOro, Tema.bronce, Tema.dorado, Tema.luzOro],
+                                    center: .center, startAngle: .zero, endAngle: .degrees(360))
+        VStack(spacing: 8) {
+            ZStack {
+                Circle()
+                    .fill(RadialGradient(colors: [Tema.fondo.opacity(0.94), Tema.fondo],
+                                         center: .center, startRadius: 12, endRadius: lado / 2))
+                Circle().strokeBorder(Tema.dorado.opacity(0.16), lineWidth: 1)
+                    .padding(10)
+                Circle().strokeBorder(Tema.dorado.opacity(0.36), lineWidth: 1)
+                    .padding(-7)
+                Circle().strokeBorder(Tema.bronce.opacity(0.65), lineWidth: 5)
+                if avance > 0 {
+                    Circle()
+                        .trim(from: 0, to: avance)
+                        .stroke(metal, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .shadow(color: Tema.dorado, radius: 7)
+                        .shadow(color: Tema.bronce.opacity(0.85), radius: 18)
+                }
+                Circle()
+                    .trim(from: 0.62, to: 0.86)
+                    .stroke(Tema.luzOro.opacity(0.68), style: StrokeStyle(lineWidth: 1, lineCap: .round))
+                ParticulasAnillo(intensidad: cumplido ? 1 : 0.74)
+                    .padding(-18)
+
+                VStack(spacing: 2) {
+                    Text("XP de hoy")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Tema.luzOro)
+                    Text(Formato.numero(xpHoy))
+                        .font(.system(size: lado * 0.28, weight: .semibold))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.37)
+                        .contentTransition(.numericText())
+                    Text("Meta: \(Game.metaDiaria) XP")
+                        .font(.caption)
+                        .foregroundStyle(Tema.tenue)
+                }
+                .padding(18)
+            }
+            .frame(width: lado, height: lado)
+
+            if cumplido {
+                Label("Día cumplido", systemImage: "checkmark.circle.fill")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Tema.jade)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Tema.fondo, in: Capsule())
             }
         }
-        .frame(width: tamano, height: tamano)
+        .animation(reducirMovimiento ? nil : .spring(response: 0.65, dampingFraction: 0.79), value: xpHoy)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("XP de hoy")
+        .accessibilityValue(cumplido
+            ? "\(xpHoy) de \(Game.metaDiaria). Día cumplido"
+            : "\(xpHoy) de \(Game.metaDiaria)")
     }
 }
 
@@ -99,12 +131,13 @@ struct Dato: View {
     let titulo: String
     let icono: String
     var color: Color = Tema.dorado
+    var integrado = false
 
     var body: some View {
         VStack(spacing: 4) {
             Image(systemName: icono).font(.subheadline).foregroundStyle(color)
             Text(valor)
-                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .font(.title3.weight(.semibold))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -112,11 +145,14 @@ struct Dato: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.white.opacity(0.10), lineWidth: 1)
-        )
+        .background {
+            if !integrado {
+                Color.clear.modifier(SuperficieDojo())
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(titulo)
+        .accessibilityValue(valor)
     }
 }
 

@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct HoyView: View {
+    let alVerTareas: () -> Void
     @Environment(\.modelContext) private var context
     @AppStorage("perfilNombre") private var nombrePerfil = ""
     @AppStorage("perfilFoto") private var fotoPerfil = Data()
@@ -24,98 +25,42 @@ struct HoyView: View {
     private var rango: Rango { Rango(indice: rangoGuardado) }
 
     private var pendientes: [TaskItem] {
-        Array(tareas.filter { $0.pendiente }
+        tareas.filter(\.pendiente)
             .sorted { ($0.dueDate ?? Date.distantFuture) < ($1.dueDate ?? Date.distantFuture) }
-            .prefix(5))
     }
 
     var body: some View {
         let p = progreso
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
-                    encabezado(p)
-
+                LazyVStack(spacing: Tema.separacion) {
+                    portada(p)
                     AvisoFirma()
-
-                    AnilloXP(xpHoy: p.xpHoy).girable3D().paralaje(6)
-                        .padding(.vertical, 6)
+                    tarjetaTareas
 
                     CheckinVicios(vicios: vicios)
 
                     TarjetaNoche()
-
                     TarjetaVencimientos()
-
-                    AccesosModulos()
-
-                    HStack(spacing: 10) {
-                        Dato(valor: "\(p.racha)", titulo: "Racha", icono: "flame.fill",
-                             color: Color(red: 1.0, green: 0.55, blue: 0.20))
-                        Dato(valor: Formato.numero(p.xpTotal), titulo: "XP total", icono: "bolt.fill")
-                        Dato(valor: "\(p.diasCumplidos30)/30", titulo: "Consistencia", icono: "calendar",
-                             color: Color(red: 0.35, green: 0.78, blue: 0.62))
-                    }
 
                     TarjetaSensei(datos: DatosSensei(eventos: eventos, tareas: tareas, registros: registros,
                                                      vicios: vicios, progreso: p))
-
-                    NavigationLink {
-                        PlanMananaView()
-                    } label: {
-                        Tarjeta {
-                            HStack(spacing: 14) {
-                                Image(systemName: "calendar.badge.plus").font(.title2).foregroundStyle(Tema.dorado).frame(width: 36)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text("Planificar mañana").font(.headline).foregroundStyle(.white)
-                                    Text("El Sensei arma tu día; lo que anotes hoy vale el 100%").font(.caption).foregroundStyle(Tema.tenue)
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.right").foregroundStyle(Tema.tenue)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-
-                    NavigationLink {
-                        DeporteView()
-                    } label: {
-                        Tarjeta {
-                            let rec = Entrenador.recomendado()
-                            HStack(spacing: 14) {
-                                Image(systemName: rec.plan.icono)
-                                    .font(.title2)
-                                    .foregroundStyle(Tema.dorado)
-                                    .frame(width: 36)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text("Entrenamiento de hoy").font(.caption.weight(.bold)).foregroundStyle(Tema.dorado)
-                                    Text(rec.plan.nombre).font(.headline).foregroundStyle(.white)
-                                    Text("\(rec.plan.minutos) min · \(CatalogoEjercicios.todos.count) ejercicios en la biblioteca")
-                                        .font(.caption)
-                                        .foregroundStyle(Tema.tenue)
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.right").foregroundStyle(Tema.tenue)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-
+                    planManana
+                    AccesosModulos()
+                    entrenamiento
                     TarjetaCinturon(rango: rango, progreso: p)
-
                     TarjetaSesion()
 
                     TituloSeccion(texto: "Anotar a mano (vale 25%)")
                     registroRapido
-
-                    TituloSeccion(texto: "Tareas pendientes")
-                    tarjetaTareas
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, Tema.margen)
                 .padding(.bottom, 24)
             }
-            .background(FondoAnimado(color: rango.cinturon == .negro ? Color.red : (rango.cinturon == .blanco ? Tema.dorado : rango.cinturon.color)))
+            .background(Tema.fondo.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
+            .toolbarBackground(Tema.fondo, for: .tabBar)
+            .toolbarBackground(.visible, for: .tabBar)
             .sheet(item: $tareaACompletar) { tarea in
                 CompletarTareaView(tarea: tarea)
             }
@@ -126,7 +71,7 @@ struct HoyView: View {
         .fullScreenCover(isPresented: $mostrarAscenso) {
             AscensoView(rango: rango)
         }
-        .sensoryFeedback(.success, trigger: p.xpTotal)
+        .sensoryFeedback(.success, trigger: p.xpTotal) { anterior, actual in actual > anterior }
         .onAppear(perform: revisarAscenso)
         .onChange(of: eventos.count) { _, _ in
             revisarAscenso()
@@ -134,41 +79,116 @@ struct HoyView: View {
         }
     }
 
-    private func encabezado(_ p: Progreso) -> some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text((nombrePerfil.isEmpty ? "" : "Oss, \(nombrePerfil) · ") + Date().formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalized)
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(Tema.tenue)
-                    .lineLimit(1)
-                Text(rango.titulo)
-                    .font(.system(size: 26, weight: .bold, design: .rounded))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+    private func portada(_ p: Progreso) -> some View {
+        VStack(spacing: Tema.separacion) {
+            encabezado(p)
+            cinturonActual
+            AnilloXP(xpHoy: p.xpHoy)
+                .padding(.vertical, 13)
+            HStack(spacing: 4) {
+                Dato(valor: "\(p.racha)", titulo: "Racha", icono: "flame.fill",
+                     color: Color(red: 1, green: 0.63, blue: 0.34), integrado: true)
+                Dato(valor: Formato.numero(p.xpTotal), titulo: "XP total", icono: "sparkle", integrado: true)
+                Dato(valor: "\(p.diasCumplidos30)/30", titulo: "Consistencia", icono: "checkmark.circle",
+                     color: Tema.jade, integrado: true)
             }
-            Spacer()
+            .padding(.horizontal, 6)
+            .modifier(SuperficieDojo())
+        }
+        .padding(.top, 8)
+        .background {
+            EscenarioDojo().padding(.horizontal, -Tema.margen)
+        }
+    }
+
+    private func encabezado(_ p: Progreso) -> some View {
+        let nombre = nombrePerfil.trimmingCharacters(in: .whitespacesAndNewlines)
+        return HStack(spacing: 12) {
             NavigationLink {
                 PerfilView()
             } label: {
-                AvatarPerfil(datos: fotoPerfil, lado: 34)
+                AvatarPerfil(datos: fotoPerfil, lado: 44)
             }
-            .padding(.trailing, 10)
-            VStack(alignment: .trailing, spacing: 2) {
-                Text("DÍA")
-                    .font(.caption2.weight(.bold))
-                    .tracking(2)
-                    .foregroundStyle(Tema.tenue)
-                Text("\(p.diasEnCamino + 1)")
-                    .font(.system(size: 26, weight: .bold, design: .rounded))
-                    .foregroundStyle(Tema.dorado)
-                    .monospacedDigit()
+            .buttonStyle(PresionDojo())
+            .accessibilityLabel("Mi perfil")
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(nombre.isEmpty ? "Oss" : "Oss, \(nombre)")
+                    .font(.title2.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Text("Día \(p.diasEnCamino + 1) en el camino")
+                    .font(.subheadline)
+                    .foregroundStyle(Tema.luzOro)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var cinturonActual: some View {
+        HStack(spacing: 12) {
+            CinturonView(rango: rango, alto: 27, brilla: true)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(rango.titulo)
+                    .font(.subheadline.weight(.semibold))
+                if rango.indice < Rango.maximo {
+                    Text("Siguiente: \(Rango(indice: rango.indice + 1).titulo)")
+                        .font(.caption)
+                        .foregroundStyle(Tema.tenue)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 9)
+        .padding(.horizontal, 12)
+        .modifier(SuperficieDojo(destacada: true))
+    }
+
+    private var planManana: some View {
+        NavigationLink {
+            PlanMananaView()
+        } label: {
+            Tarjeta {
+                HStack(spacing: 14) {
+                    Image(systemName: "calendar.badge.plus").font(.title2).foregroundStyle(Tema.dorado).frame(width: 36)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Planificar mañana").font(.headline).foregroundStyle(.white)
+                        Text("El Sensei arma tu día; lo que anotes hoy vale el 100%").font(.caption).foregroundStyle(Tema.tenue)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundStyle(Tema.tenue)
+                }
             }
         }
-        .padding(.top, 8)
+        .buttonStyle(PresionDojo())
+    }
+
+    private var entrenamiento: some View {
+        NavigationLink {
+            DeporteView()
+        } label: {
+            Tarjeta {
+                let rec = Entrenador.recomendado()
+                HStack(spacing: 14) {
+                    Image(systemName: rec.plan.icono).font(.title2).foregroundStyle(Tema.dorado).frame(width: 36)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Entrenamiento de hoy").font(.caption.weight(.bold)).foregroundStyle(Tema.dorado)
+                        Text(rec.plan.nombre).font(.headline).foregroundStyle(.white)
+                        Text("\(rec.plan.minutos) min · \(CatalogoEjercicios.todos.count) ejercicios en la biblioteca")
+                            .font(.caption)
+                            .foregroundStyle(Tema.tenue)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundStyle(Tema.tenue)
+                }
+            }
+        }
+        .buttonStyle(PresionDojo())
     }
 
     private var registroRapido: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 74), spacing: 10)], spacing: 10) {
             ForEach(CategoriaTiempo.allCases) { categoria in
                 Button {
                     categoriaRapida = categoria
@@ -183,26 +203,71 @@ struct HoyView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .modifier(SuperficieDojo())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PresionDojo())
             }
         }
     }
 
     private var tarjetaTareas: some View {
-        Tarjeta {
-            if pendientes.isEmpty {
-                Text("Sin tareas pendientes. Agrega una en la pestaña Tareas.")
-                    .font(.subheadline)
-                    .foregroundStyle(Tema.tenue)
-            } else {
-                VStack(spacing: 14) {
-                    ForEach(pendientes) { tarea in
-                        FilaTarea(tarea: tarea) {
-                            tareaACompletar = tarea
+        let misiones = pendientes.prefix(3)
+        return Tarjeta(destacada: true) {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    Text("Misiones prioritarias")
+                        .font(.headline)
+                        .foregroundStyle(Tema.luzOro)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 8)
+                    Button("Ver tareas", action: alVerTareas)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Tema.dorado)
+                        .frame(minHeight: 44)
+                        .buttonStyle(PresionDojo())
+                }
+                if misiones.isEmpty {
+                    Text("Sin tareas pendientes.")
+                        .font(.subheadline)
+                        .foregroundStyle(Tema.tenue)
+                        .padding(.bottom, 6)
+                }
+                ForEach(misiones) { tarea in
+                    Divider().overlay(Tema.borde)
+                    Button {
+                        tareaACompletar = tarea
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "circle")
+                                .font(.title3)
+                                .foregroundStyle(Tema.dorado)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(tarea.title)
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(.white)
+                                if let fecha = tarea.dueDate {
+                                    Text(fecha.formatted(date: .abbreviated, time: .shortened))
+                                        .font(.caption)
+                                        .foregroundStyle(Tema.tenue)
+                                } else {
+                                    Text(tarea.area.nombre)
+                                        .font(.caption)
+                                        .foregroundStyle(Tema.tenue)
+                                }
+                            }
+                            Spacer(minLength: 6)
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Tema.dorado)
+                                .accessibilityHidden(true)
                         }
+                        .padding(.vertical, 5)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(PresionDojo())
+                    .accessibilityHint("Abre las opciones para completar la tarea")
                 }
             }
         }
@@ -232,12 +297,8 @@ struct TarjetaCinturon: View {
     var body: some View {
         Tarjeta {
             VStack(alignment: .leading, spacing: 14) {
-                ZStack {
-                    Brasas(color: rango.cinturon.aura, cantidad: 22, velocidad: 0.8)
-                        .frame(height: 90)
-                        .offset(y: -18)
-                    CinturonView(rango: rango, alto: 44, brilla: true).girable3D(maximo: 30)
-                }
+                CinturonView(rango: rango, alto: 44, brilla: true)
+                    .frame(maxWidth: .infinity)
 
                 if let sig = siguiente {
                     HStack {

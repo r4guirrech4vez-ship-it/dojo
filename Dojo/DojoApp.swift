@@ -22,24 +22,34 @@ struct DojoApp: App {
     }
 }
 
+enum PestanaDojo: Hashable {
+    case hoy, tareas, tiempo, vicios, casa
+}
+
 struct ContentView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @Query private var vicios: [Vice]
     @State private var vieneDeFondo = false
+    @State private var pestana = PestanaDojo.hoy
 
     var body: some View {
-        TabView {
-            HoyView()
-                .tabItem { Label("Hoy", systemImage: "sun.max.fill") }
+        TabView(selection: $pestana) {
+            HoyView(alVerTareas: { pestana = .tareas })
+                .tabItem { Label("Hoy", systemImage: "house") }
+                .tag(PestanaDojo.hoy)
             TareasView()
                 .tabItem { Label("Tareas", systemImage: "checklist") }
+                .tag(PestanaDojo.tareas)
             TiempoView()
                 .tabItem { Label("Tiempo", systemImage: "clock.fill") }
+                .tag(PestanaDojo.tiempo)
             ViciosView()
                 .tabItem { Label("Vicios", systemImage: "shield.fill") }
+                .tag(PestanaDojo.vicios)
             CasaView()
-                .tabItem { Label("Casa", systemImage: "house.fill") }
+                .tabItem { Label("Casa", systemImage: "basket") }
+                .tag(PestanaDojo.casa)
         }
         .onAppear {
             Candado.shared.bloquear()

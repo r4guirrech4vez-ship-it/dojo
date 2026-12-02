@@ -4,6 +4,8 @@ import SwiftData
 // MARK: - Accesos a los módulos (en Hoy)
 
 struct AccesosModulos: View {
+    @ScaledMetric(relativeTo: .caption2) private var ancho: CGFloat = 80
+
     private struct Acceso: Identifiable {
         let id: String
         let icono: String
@@ -27,17 +29,17 @@ struct AccesosModulos: View {
                     } label: {
                         VStack(spacing: 6) {
                             ZStack {
-                                Circle().fill(a.color.opacity(0.18))
-                                Circle().stroke(a.color.opacity(0.6), lineWidth: 1.5)
+                                RoundedRectangle(cornerRadius: 16).fill(Tema.grafito.opacity(0.9))
+                                RoundedRectangle(cornerRadius: 16).strokeBorder(a.color.opacity(0.35))
                                 Image(systemName: a.icono).font(.title3).foregroundStyle(a.color)
                             }
                             .frame(width: 58, height: 58)
                             Text(a.id).font(.caption2.weight(.medium)).foregroundStyle(.white)
                         }
-                        .frame(width: 74)
+                        .frame(width: ancho)
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(Presion3D())
+                    .buttonStyle(PresionDojo())
                 }
             }
             .padding(.vertical, 4)
@@ -957,43 +959,21 @@ struct MedallaLogro: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            ZStack {
-                Circle()
-                    .fill(logro.logrado
-                          ? AnyShapeStyle(LinearGradient(colors: [Color(red: 1, green: 0.88, blue: 0.5), Tema.dorado, Color(red: 0.7, green: 0.45, blue: 0.1)],
-                                                         startPoint: .topLeading, endPoint: .bottomTrailing))
-                          : AnyShapeStyle(Color.white.opacity(0.06)))
-                Circle().stroke(logro.logrado ? Color.white.opacity(0.6) : Color.white.opacity(0.12), lineWidth: 1.5)
-                Image(systemName: logro.logrado ? logro.icono : "lock.fill")
-                    .font(.title2)
-                    .foregroundStyle(logro.logrado ? Color.black.opacity(0.75) : Tema.tenue)
-            }
-            .frame(width: 64, height: 64)
-            .shadow(color: logro.logrado ? Tema.dorado.opacity(0.6) : .clear, radius: 10)
-            .girable3D(maximo: 35)
+            MedallonDojo(icono: logro.icono, desbloqueado: logro.logrado)
+                .frame(width: 64, height: 64)
             Text(logro.id).font(.caption.weight(.semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
             Text(logro.logrado ? logro.detalle : "\(min(logro.valor, logro.meta))/\(logro.meta)")
                 .font(.caption2).foregroundStyle(Tema.tenue).lineLimit(2).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .modifier(SuperficieDojo())
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(logro.logrado ? "Desbloqueada" : "Bloqueada")
     }
 }
 
 // MARK: - Piezas comunes
-
-/// Botón que se hunde e inclina en 3D al tocarlo, sin quitarle el toque a la navegación.
-struct Presion3D: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.9 : 1)
-            .rotation3DEffect(.degrees(configuration.isPressed ? 18 : 0), axis: (x: 1, y: 0, z: 0), perspective: 0.6)
-            .brightness(configuration.isPressed ? 0.15 : 0)
-            .animation(.spring(response: 0.3, dampingFraction: 0.5), value: configuration.isPressed)
-            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed)
-    }
-}
 
 struct AnilloMeta: View {
     let valor: Double

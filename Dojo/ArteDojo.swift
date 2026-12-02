@@ -146,6 +146,31 @@ struct ParticulasAnillo: View {
     }
 }
 
+struct ReflejoAnilloXP: View {
+    let activo: Bool
+
+    var body: some View {
+        if activo {
+            TimelineView(.animation(minimumInterval: 1.0 / 24)) { contexto in
+                let fase = contexto.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 7) / 7
+                Circle()
+                    .trim(from: 0, to: 0.17)
+                    .stroke(AngularGradient(stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: Tema.dorado.opacity(0.34), location: 0.09),
+                        .init(color: Tema.luzOro, location: 0.16),
+                        .init(color: .clear, location: 0.18)
+                    ], center: .center), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                    .rotationEffect(.degrees(fase * 360))
+                    .shadow(color: Tema.dorado.opacity(0.83), radius: 6)
+                    .padding(-9)
+            }
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+        }
+    }
+}
+
 struct CelebracionXP: View {
     let disparo: Int
 

@@ -54,8 +54,10 @@ struct AnilloXP: View {
     let xpHoy: Int
 
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+    @Environment(\.scenePhase) private var fase
     @ScaledMetric(relativeTo: .largeTitle) private var tamano: CGFloat = 190
     @State private var celebracion = 0
+    @State private var visible = false
 
     private var avance: Double {
         min(1, Double(max(0, xpHoy)) / Double(Game.metaDiaria))
@@ -110,6 +112,8 @@ struct AnilloXP: View {
                 .rotationEffect(.degrees(-90))
                 .opacity(avance == 0 ? 0 : 1)
 
+                ReflejoAnilloXP(activo: visible && fase == .active && !reducirMovimiento)
+
                 ParticulasAnillo(avance: avance)
                     .padding(-26)
 
@@ -157,6 +161,8 @@ struct AnilloXP: View {
             }
         }
         .animation(reducirMovimiento ? nil : .spring(response: 0.65, dampingFraction: 0.79), value: xpHoy)
+        .onAppear { visible = true }
+        .onDisappear { visible = false }
         .onChange(of: cumplido) { anterior, actual in
             if !anterior && actual && !reducirMovimiento { celebracion += 1 }
         }

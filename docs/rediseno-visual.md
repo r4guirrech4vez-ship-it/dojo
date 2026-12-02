@@ -71,3 +71,10 @@ Las filas usan altura de contenido y agrupan el título y el XP en la cabecera. 
 ![Filas de Tareas antes y después en la simulación](tareas-compactas-antes-despues.jpg)
 
 En Chromium, las filas de muestra con fecha y título corto pasaron de 134 a 73 px a 390 px de ancho. Se verificaron títulos largos, tareas con y sin vencimiento, anchos de 320 a 1280 px, filtros y evidencia.
+
+## Recuperar vencimientos y animación de XP
+
+- **Vencimientos** pide confirmación antes de quitar una fila. Guarda una copia con su identificador, fechas y periodos cumplidos. En **+ → Recuperar vencimientos** se pueden seleccionar los quitados y los que todavía estén en una copia automática del teléfono o en la carpeta configurada. La recuperación añade solo los vencimientos elegidos. Las plantillas de Chile permiten volver a crear los que no estén disponibles en una copia.
+- Las filas muestran su fecha pendiente o indican que hay que revisar la configuración. El calendario recurrente, el historial y los premios siguen usando sus reglas existentes.
+- **Hoy** anima un reflejo sobre el borde del anillo mientras la vista está activa, incluso si no cambia el XP. El arco continúa indicando el progreso real y mantiene su celebración al llegar a la meta. El reflejo se desactiva con Reducir movimiento.
+- Chromium verificó la confirmación, el estado vacío al quitar todos los vencimientos de prueba, la recuperación, el alta desde plantillas y el movimiento del reflejo. En la simulación, la recuperación usa registros de prueba en memoria. La búsqueda en copias reales corresponde a iPhone.

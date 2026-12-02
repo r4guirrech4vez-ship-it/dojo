@@ -297,6 +297,41 @@ enum Respaldo {
         return docs.appendingPathComponent("Respaldos", isDirectory: true)
     }
 
+    /// Lee solo los vencimientos de las copias automáticas. No restaura el resto de la app.
+    static func plazosEnCopias() -> [Plazo] {
+        struct DatosCopia: Decodable {
+            let creado: Date
+            let extras: [String: Data]?
+        }
+
+        let directorio = carpetaElegida
+        let acceso = directorio?.startAccessingSecurityScopedResource() ?? false
+        defer { if acceso { directorio?.stopAccessingSecurityScopedResource() } }
+
+        let urls = (try? FileManager.default.contentsOfDirectory(
+            at: carpetaLocal, includingPropertiesForKeys: nil
+        )) ?? []
+        var archivos = urls.filter { $0.lastPathComponent.hasPrefix("Dojo-") && $0.pathExtension == "json" }
+            .sorted { $0.lastPathComponent > $1.lastPathComponent }
+            .prefix(14)
+            .map { $0 }
+        if let directorio { archivos.append(directorio.appendingPathComponent(nombreArchivo)) }
+
+        let lector = JSONDecoder()
+        lector.dateDecodingStrategy = .iso8601
+        let copias = archivos.compactMap { url -> (Date, DatosModulos)? in
+            guard let datos = try? Data(contentsOf: url, options: .mappedIfSafe),
+                  let copia = try? lector.decode(DatosCopia.self, from: datos),
+                  let extras = copia.extras?[Modulos.clave],
+                  let modulos = try? JSONDecoder().decode(DatosModulos.self, from: extras) else { return nil }
+            return (copia.creado, modulos)
+        }
+        var vistos: Set<UUID> = []
+        return copias.sorted { $0.0 > $1.0 }
+            .flatMap { $0.1.plazos + $0.1.plazosQuitados }
+            .filter { vistos.insert($0.id).inserted }
+    }
+
     /// Hace el respaldo si hoy todavía no se hizo (o si `forzar`).
     /// Guarda una copia por día dentro de la app (últimos 14 días) y, si elegiste carpeta, otra ahí.
     @MainActor

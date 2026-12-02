@@ -718,6 +718,9 @@ struct FilaPlazo: View {
                 if let f = plazo.proximo {
                     Text(f.formatted(.dateTime.weekday(.abbreviated).day().month()) + (plazo.monto > 0 ? " · $\(Formato.numero(plazo.monto))" : ""))
                         .font(.caption).foregroundStyle(Tema.tenue)
+                } else {
+                    Text("Sin fecha pendiente · toca para revisar")
+                        .font(.caption).foregroundStyle(Tema.tenue)
                 }
             }
             Spacer()
@@ -726,9 +729,12 @@ struct FilaPlazo: View {
                     .font(.caption.weight(.bold).monospacedDigit())
                     .foregroundStyle(dias < 0 ? Color.red : (dias <= 3 ? Color.orange : Tema.tenue))
                 Button(action: alCumplir) {
-                    Image(systemName: "checkmark.circle").font(.title3).foregroundStyle(Color.green)
+                    Image(systemName: "checkmark.circle").font(.title3).foregroundStyle(Tema.jade)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Marcar \(plazo.nombre) como listo")
             }
         }
     }
@@ -739,6 +745,8 @@ struct PlazosView: View {
     @ObservedObject private var m = Modulos.shared
     @State private var filtro: CategoriaPlazo?
     @State private var plantillas = false
+    @State private var recuperando = false
+    @State private var porQuitar: Plazo?
     @State private var editando: Plazo?
 
     private var lista: [Plazo] {
@@ -755,22 +763,30 @@ struct PlazosView: View {
                 }
                 .pickerStyle(.segmented)
             }
-            if m.d.plazos.isEmpty {
+            if lista.isEmpty {
                 Section {
-                    Text("Agrega tus vencimientos: F29, Previred, renta, permiso de circulación, revisión técnica, cuentas de la casa. Te aviso antes y ganas XP por cumplir a tiempo.")
+                    Text(m.d.plazos.isEmpty
+                         ? "Agrega vencimientos de Chile, crea los tuyos o recupera los que quitaste."
+                         : "No hay vencimientos en esta categoría.")
                         .font(.subheadline)
-                    Button("Agregar desde plantillas de Chile") { plantillas = true }
+                    Button { plantillas = true } label: {
+                        Label("Agregar desde plantillas", systemImage: "calendar.badge.plus")
+                    }
+                    Button { recuperando = true } label: {
+                        Label("Recuperar vencimientos", systemImage: "arrow.uturn.backward")
+                    }
                 }
             }
             ForEach(lista) { p in
                 FilaPlazo(plazo: p) { m.cumplir(p, en: context) }
                     .contentShape(Rectangle())
                     .onTapGesture { editando = p }
-                    .swipeActions {
-                        Button("Quitar", role: .destructive) {
-                            m.d.plazos.removeAll { $0.id == p.id }
-                            m.programarPlazos()
-                        }
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button("Quitar", role: .destructive) { porQuitar = p }
+                    }
+                    .contextMenu {
+                        Button("Editar") { editando = p }
+                        Button("Quitar", role: .destructive) { porQuitar = p }
                     }
             }
             Section {
@@ -779,20 +795,112 @@ struct PlazosView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(FondoAnimado())
+        .background(Tema.fondo.ignoresSafeArea())
         .navigationTitle("Vencimientos")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button("Plantillas de Chile") { plantillas = true }
+                    Button("Recuperar vencimientos") { recuperando = true }
                     Button("Uno a mi medida") {
                         editando = Plazo(nombre: "", categoria: .otro, dia: 1, meses: [], avisoDias: 3, monto: 0, nota: "")
                     }
                 } label: { Image(systemName: "plus") }
             }
         }
+        .confirmationDialog("¿Quitar vencimiento?", isPresented: Binding(
+            get: { porQuitar != nil }, set: { if !$0 { porQuitar = nil } }
+        ), titleVisibility: .visible, presenting: porQuitar) { plazo in
+            Button("Quitar y conservar copia", role: .destructive) { m.quitarPlazo(id: plazo.id) }
+        } message: { plazo in
+            Text("«\(plazo.nombre)» dejará de avisarte. Podrás recuperarlo con su historial.")
+        }
+        .sheet(isPresented: $recuperando) { RecuperarPlazosView() }
         .sheet(isPresented: $plantillas) { PlantillasPlazoView() }
         .sheet(item: $editando) { p in EditarPlazoView(plazo: p) }
+    }
+}
+
+struct RecuperarPlazosView: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var m = Modulos.shared
+    @State private var copias: [Plazo] = []
+    @State private var cargando = true
+    @State private var seleccion: Set<UUID> = []
+
+    var body: some View {
+        let activos = Set(m.d.plazos.map(\.id))
+        let quitados = m.d.plazosQuitados.filter { !activos.contains($0.id) }
+        let conocidos = activos.union(quitados.map(\.id))
+        let respaldo = copias.filter { !conocidos.contains($0.id) }
+        let disponibles = quitados + respaldo
+        let elegidos = disponibles.filter { seleccion.contains($0.id) }
+        NavigationStack {
+            List {
+                if !disponibles.isEmpty {
+                    Button("Seleccionar todos") { seleccion = Set(disponibles.map(\.id)) }
+                }
+                if !quitados.isEmpty {
+                    Section("Quitados") {
+                        ForEach(quitados) { fila($0) }
+                    }
+                }
+                if !respaldo.isEmpty {
+                    Section {
+                        ForEach(respaldo) { fila($0) }
+                    } header: {
+                        Text("Encontrados en respaldos")
+                    } footer: {
+                        Text("Conservan los datos y periodos cumplidos de la copia.")
+                    }
+                }
+                if cargando {
+                    ProgressView("Buscando en tus respaldos")
+                } else if disponibles.isEmpty {
+                    Text("No hay vencimientos quitados ni se encontraron en las copias disponibles. Puedes volver a agregarlos desde Plantillas de Chile.")
+                        .foregroundStyle(Tema.tenue)
+                }
+            }
+            .navigationTitle("Recuperar vencimientos")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cerrar") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(elegidos.isEmpty ? "Recuperar" : "Recuperar (\(elegidos.count))") {
+                        m.recuperarPlazos(elegidos)
+                        dismiss()
+                    }
+                    .disabled(elegidos.isEmpty)
+                }
+            }
+        }
+        .task {
+            let consulta = Task.detached(priority: .utility) { Respaldo.plazosEnCopias() }
+            copias = await consulta.value
+            cargando = false
+        }
+    }
+
+    private func fila(_ plazo: Plazo) -> some View {
+        Button {
+            if seleccion.contains(plazo.id) { seleccion.remove(plazo.id) }
+            else { seleccion.insert(plazo.id) }
+        } label: {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(plazo.nombre).foregroundStyle(.primary)
+                    Text("Día \(plazo.dia) · \(plazo.textoMeses)")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: seleccion.contains(plazo.id) ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(Tema.dorado)
+            }
+            .contentShape(Rectangle())
+        }
+        .accessibilityAddTraits(seleccion.contains(plazo.id) ? .isSelected : [])
     }
 }
 
@@ -804,12 +912,23 @@ struct PlantillasPlazoView: View {
     @State private var digito = 0
 
     var body: some View {
+        let activas = Set(m.d.plazos.map(\.nombre))
+        let disponibles = PlantillasPlazo.todas.filter { !activas.contains($0.nombre) }
         NavigationStack {
             List {
+                if !disponibles.isEmpty {
+                    Section {
+                        Button("Seleccionar todas las disponibles") {
+                            elegidas = Set(disponibles.map(\.nombre))
+                        }
+                    } footer: {
+                        Text("Selecciona las que te apliquen. Puedes ajustar las fechas después.")
+                    }
+                }
                 ForEach(CategoriaPlazo.allCases.filter { c in PlantillasPlazo.todas.contains { $0.categoria == c } }) { c in
                     Section(c.nombre) {
                         ForEach(PlantillasPlazo.todas.filter { $0.categoria == c }, id: \.nombre) { p in
-                            let ya = m.d.plazos.contains { $0.nombre == p.nombre }
+                            let ya = activas.contains(p.nombre)
                             Button {
                                 if elegidas.contains(p.nombre) { elegidas.remove(p.nombre) } else { elegidas.insert(p.nombre) }
                             } label: {
@@ -842,22 +961,30 @@ struct PlantillasPlazoView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Agregar") {
-                        for p in PlantillasPlazo.todas where elegidas.contains(p.nombre) {
+                    let cantidad = disponibles.filter { elegidas.contains($0.nombre) }.count + (conRevision ? 1 : 0)
+                    Button(cantidad > 0 ? "Agregar (\(cantidad))" : "Agregar") {
+                        var nuevos = disponibles.filter { elegidas.contains($0.nombre) }.map { p -> Plazo in
+                            if let quitado = m.d.plazosQuitados.first(where: { $0.nombre == p.nombre && $0.categoria == p.categoria }) {
+                                return quitado
+                            }
                             var nuevo = p
                             nuevo.id = UUID()
                             nuevo.creado = Date()
-                            m.d.plazos.append(nuevo)
+                            return nuevo
                         }
                         if conRevision {
-                            m.d.plazos.append(Plazo(nombre: "Revisión técnica", categoria: .auto, dia: 28,
-                                                    meses: [PlantillasPlazo.mesRevisionTecnica(digito: digito)], avisoDias: 14, monto: 0,
-                                                    nota: "Según el último dígito de la patente (\(digito))."))
+                            let mes = PlantillasPlazo.mesRevisionTecnica(digito: digito)
+                            let revision = m.d.plazosQuitados.first {
+                                $0.nombre == "Revisión técnica" && $0.categoria == .auto && $0.meses == [mes]
+                            } ?? Plazo(nombre: "Revisión técnica", categoria: .auto, dia: 28,
+                                       meses: [mes], avisoDias: 14, monto: 0,
+                                       nota: "Según el último dígito de la patente (\(digito)).")
+                            nuevos.append(revision)
                         }
-                        m.programarPlazos()
+                        m.recuperarPlazos(nuevos)
                         dismiss()
                     }
-                    .disabled(elegidas.isEmpty && !conRevision)
+                    .disabled(cantidad == 0)
                 }
             }
         }

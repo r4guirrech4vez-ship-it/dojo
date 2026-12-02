@@ -59,7 +59,7 @@ struct Reflexion: Codable, Identifiable {
     var comentario: String
 }
 
-enum CategoriaPlazo: String, CaseIterable, Codable, Identifiable {
+enum CategoriaPlazo: String, CaseIterable, Codable, Identifiable, Sendable {
     case tributario, auto, hogar, otro
     var id: String { rawValue }
     var nombre: String {
@@ -90,7 +90,7 @@ enum CategoriaPlazo: String, CaseIterable, Codable, Identifiable {
 }
 
 /// Un vencimiento que se repite: día del mes y meses en que aplica (vacío = todos los meses).
-struct Plazo: Codable, Identifiable {
+struct Plazo: Codable, Identifiable, Sendable {
     var id = UUID()
     var nombre: String
     var categoria: CategoriaPlazo
@@ -227,6 +227,7 @@ struct DatosModulos: Codable {
     var reflexiones: [Reflexion] = []
     var horaReflexion: Int = 22
     var plazos: [Plazo] = []
+    var plazosQuitados: [Plazo] = []
     var retos: [RetoActivo] = []
 
     init() {}
@@ -243,6 +244,7 @@ struct DatosModulos: Codable {
         reflexiones = (try? c.decodeIfPresent([Reflexion].self, forKey: .reflexiones)) ?? []
         horaReflexion = (try? c.decodeIfPresent(Int.self, forKey: .horaReflexion)) ?? 22
         plazos = (try? c.decodeIfPresent([Plazo].self, forKey: .plazos)) ?? []
+        plazosQuitados = (try? c.decodeIfPresent([Plazo].self, forKey: .plazosQuitados)) ?? []
         retos = (try? c.decodeIfPresent([RetoActivo].self, forKey: .retos)) ?? []
     }
 }
@@ -352,6 +354,28 @@ final class Modulos: ObservableObject {
     }
 
     // MARK: Vencimientos
+
+    func quitarPlazo(id: UUID) {
+        var datos = d
+        guard let indice = datos.plazos.firstIndex(where: { $0.id == id }) else { return }
+        let plazo = datos.plazos.remove(at: indice)
+        datos.plazosQuitados.removeAll { $0.id == plazo.id }
+        datos.plazosQuitados.insert(plazo, at: 0)
+        d = datos
+        programarPlazos()
+    }
+
+    func recuperarPlazos(_ plazos: [Plazo]) {
+        var datos = d
+        var presentes = Set(datos.plazos.map(\.id))
+        let recuperados = plazos.filter { presentes.insert($0.id).inserted }
+        guard !recuperados.isEmpty else { return }
+        let ids = Set(recuperados.map(\.id))
+        datos.plazos.append(contentsOf: recuperados)
+        datos.plazosQuitados.removeAll { ids.contains($0.id) }
+        d = datos
+        programarPlazos()
+    }
 
     func cumplir(_ plazo: Plazo, en context: ModelContext) {
         guard let i = d.plazos.firstIndex(where: { $0.id == plazo.id }), let f = plazo.proximo else { return }

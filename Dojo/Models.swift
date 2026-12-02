@@ -326,6 +326,8 @@ final class Lugar {
     var longitud: Double
     var radio: Double = 150
     var createdAt: Date = Date()
+    /// Si tiene categoría, al llegar empieza solo el cronómetro y al salir se registra.
+    var categoriaAuto: String = ""
 
     init(nombre: String, latitud: Double, longitud: Double, radio: Double = 150) {
         self.nombre = nombre

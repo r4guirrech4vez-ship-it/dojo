@@ -29,6 +29,20 @@ struct PerfilView: View {
                     .buttonStyle(.plain)
 
                     NavigationLink {
+                        AutomaticoView()
+                    } label: {
+                        Tarjeta {
+                            HStack {
+                                Label("Registro automático (Salud, lugares, Siri)", systemImage: "wand.and.stars")
+                                    .foregroundStyle(.white)
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(Tema.tenue)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+
+                    NavigationLink {
                         LugaresView()
                     } label: {
                         Tarjeta {

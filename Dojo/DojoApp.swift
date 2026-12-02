@@ -8,6 +8,8 @@ struct DojoApp: App {
         if UserDefaults.standard.double(forKey: "inicio") == 0 {
             UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "inicio")
         }
+        // Debe existir desde el arranque para recibir las llegadas y salidas de los lugares automáticos.
+        _ = LugaresAuto.shared
     }
 
     var body: some Scene {
@@ -50,6 +52,8 @@ struct ContentView: View {
             Game.premiarDiasLimpios(vicios, en: context)
             Respaldo.automatico(context, forzar: (Firma.horasRestantes ?? 999) < 48)
             Game.reponerAvisos(en: context)
+            LugaresAuto.shared.actualizar()
+            Task { @MainActor in await Salud.importar(en: context) }
             Libertad.programarRecordatorios(vicios)
             Game.actualizarWidgets(en: context)
             Notifier.programarPeligro(xpHoy: Game.xpDeHoy(en: context))
@@ -67,6 +71,7 @@ struct ContentView: View {
                 Candado.shared.desbloquear()
             }
             if nueva == .active {
+                Task { @MainActor in await Salud.importar(en: context) }
                 Game.cerrarVencidas(en: context)
                 Game.reponerAvisos(en: context)
                 Libertad.programarRecordatorios(vicios)

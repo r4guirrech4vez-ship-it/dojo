@@ -253,5 +253,6 @@ struct DojoWidgetsBundle: WidgetBundle {
     var body: some Widget {
         WidgetDojo()
         WidgetLibertad()
+        ActividadSesionWidget()
     }
 }

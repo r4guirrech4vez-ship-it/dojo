@@ -395,7 +395,7 @@ struct TarjetaSesion: View {
                 .frame(maxWidth: .infinity)
             HStack(spacing: 10) {
                 Button("Descartar") {
-                    sesionInicio = 0
+                    Sesion.descartar()
                     pulso = false
                 }
                 .font(.subheadline)
@@ -416,10 +416,7 @@ struct TarjetaSesion: View {
     }
 
     private func iniciar() {
-        sesionInicio = Date().timeIntervalSince1970
-        sesionLat = 999
-        sesionLon = 999
-        sesionLugar = ""
+        Sesion.iniciar(categoria)
         buscandoInicio = true
         Task { @MainActor in
             if let u = await Ubicador.shared.ubicacionActual() {
@@ -432,24 +429,11 @@ struct TarjetaSesion: View {
     }
 
     private func terminar() {
-        let segundos = Date().timeIntervalSince1970 - sesionInicio
-        let minutos = min(960, max(1, Int(segundos / 60)))
-        let cat = categoria
-        let latI: Double? = tieneGPSInicio ? sesionLat : nil
-        let lonI: Double? = tieneGPSInicio ? sesionLon : nil
-        let lugarI = sesionLugar
         terminando = true
         Task { @MainActor in
             let fin = await Ubicador.shared.ubicacionActual()
-            Game.registrarTiempo(cat, minutos: minutos, nota: "Cronometrado", fecha: Date(), comprobado: true,
-                                 latInicio: latI, lonInicio: lonI, lugarInicio: lugarI,
-                                 latFin: fin?.coordinate.latitude, lonFin: fin?.coordinate.longitude,
-                                 lugarFin: fin.map { Lugares.nombre(para: $0, en: lugares) } ?? "",
-                                 en: context)
-            sesionInicio = 0
-            sesionLat = 999
-            sesionLon = 999
-            sesionLugar = ""
+            Sesion.terminar(latFin: fin?.coordinate.latitude, lonFin: fin?.coordinate.longitude,
+                            lugarFin: fin.map { Lugares.nombre(para: $0, en: lugares) } ?? "", en: context)
             pulso = false
             terminando = false
         }

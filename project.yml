@@ -29,6 +29,8 @@ targets:
       path: Dojo/Dojo.entitlements
       properties:
         com.apple.security.application-groups: [group.cl.midojo.dojo]
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
     info:
       path: Dojo/Info.plist
       properties:
@@ -45,6 +47,10 @@ targets:
         NSLocationWhenInUseUsageDescription: Dojo registra dónde empiezas y terminas cada sesión para comprobar tu evidencia.
         NSFaceIDUsageDescription: Dojo usa Face ID para que nadie más vea tu progreso.
         NSAlarmKitUsageDescription: Dojo usa alarmas para que no se te pasen tus tareas ni el cierre del día.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Dojo usa tu ubicación en segundo plano solo para empezar y terminar solo el cronómetro al llegar y salir de tus lugares (academia, oficina).
+        NSHealthShareUsageDescription: Dojo lee tus horas de sueño y tus entrenamientos para registrarlos solos.
+        NSHealthUpdateUsageDescription: Dojo no escribe en Salud; solo lee sueño y entrenamientos.
+        NSSupportsLiveActivities: true
         NSPhotoLibraryUsageDescription: Dojo usa tus fotos solo para la imagen de tu "por qué" en los vicios.
     settings:
       base:

@@ -247,6 +247,7 @@ enum Game {
                                 comprobado: Bool = false,
                                 latInicio: Double? = nil, lonInicio: Double? = nil, lugarInicio: String = "",
                                 latFin: Double? = nil, lonFin: Double? = nil, lugarFin: String = "",
+                                evidenciaExterna: Bool = false,
                                 en context: ModelContext) {
         let entry = TimeEntry(categoria: categoria, date: fecha, minutes: minutos, note: nota, verified: comprobado)
         entry.latInicio = latInicio
@@ -258,7 +259,7 @@ enum Game {
         entry.xpOtorgada = entry.xp
         context.insert(entry)
         if entry.xp != 0 {
-            let conEvidencia = comprobado && entry.conGPS
+            let conEvidencia = comprobado && (entry.conGPS || evidenciaExterna)
             var texto = "\(categoria.nombre): \(Formato.duracion(minutos))"
             if comprobado { texto += conEvidencia ? " (cronometrado con GPS)" : " (cronometrado sin GPS)" }
             context.insert(XPEvent(amount: entry.xp, area: categoria.area, reason: texto, date: fecha,

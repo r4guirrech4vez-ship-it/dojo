@@ -36,19 +36,19 @@ struct ContentView: View {
     var body: some View {
         TabView(selection: $pestana) {
             HoyView(alVerTareas: { pestana = .tareas })
-                .tabItem { Label("Hoy", systemImage: "house") }
+                .tabItem { Label("Hoy", systemImage: pestana == .hoy ? "house.fill" : "house") }
                 .tag(PestanaDojo.hoy)
             TareasView()
                 .tabItem { Label("Tareas", systemImage: "checklist") }
                 .tag(PestanaDojo.tareas)
             TiempoView()
-                .tabItem { Label("Tiempo", systemImage: "clock.fill") }
+                .tabItem { Label("Tiempo", systemImage: pestana == .tiempo ? "clock.fill" : "clock") }
                 .tag(PestanaDojo.tiempo)
             ViciosView()
-                .tabItem { Label("Vicios", systemImage: "shield.fill") }
+                .tabItem { Label("Vicios", systemImage: pestana == .vicios ? "shield.fill" : "shield") }
                 .tag(PestanaDojo.vicios)
             CasaView()
-                .tabItem { Label("Casa", systemImage: "basket") }
+                .tabItem { Label("Casa", systemImage: pestana == .casa ? "basket.fill" : "basket") }
                 .tag(PestanaDojo.casa)
         }
         .onAppear {

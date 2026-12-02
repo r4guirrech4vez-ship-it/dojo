@@ -1,24 +1,70 @@
 import SwiftUI
 
 struct EscenarioDojo: View {
+    var cinematico = false
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+
     var body: some View {
+        let mueve = cinematico && !reducirMovimiento
         GeometryReader { marco in
-            Image("DojoAtardecer")
-                .resizable()
-                .scaledToFill()
-                .frame(width: marco.size.width, height: marco.size.height, alignment: .bottom)
-                .clipped()
+            ZStack(alignment: .topTrailing) {
+                Image("DojoAtardecer")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: marco.size.width, height: marco.size.height + 24, alignment: .bottom)
+                    .visualEffect { vista, geometria in
+                        vista.offset(y: Self.paralaje(geometria, mueve: mueve, factor: 0.12))
+                    }
+
+                if cinematico {
+                    ambiente
+                        .visualEffect { vista, geometria in
+                            vista.offset(y: Self.paralaje(geometria, mueve: mueve, factor: -0.20))
+                        }
+
+                    Image("SakuraPrimerPlano")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: marco.size.width * 0.39)
+                        .opacity(0.59)
+                        .visualEffect { vista, geometria in
+                            vista.offset(y: Self.paralaje(geometria, mueve: mueve, factor: -0.32))
+                        }
+                }
+            }
+            .frame(width: marco.size.width, height: marco.size.height, alignment: .bottom)
+            .clipped()
         }
         .overlay {
             LinearGradient(stops: [
-                .init(color: Tema.fondo.opacity(0.64), location: 0),
-                .init(color: Tema.fondo.opacity(0.08), location: 0.32),
-                .init(color: Tema.fondo.opacity(0.16), location: 0.65),
+                .init(color: Tema.fondo.opacity(0.67), location: 0),
+                .init(color: Tema.fondo.opacity(0.11), location: 0.30),
+                .init(color: Tema.fondo.opacity(0.23), location: 0.65),
                 .init(color: Tema.fondo, location: 1)
             ], startPoint: .top, endPoint: .bottom)
         }
         .accessibilityHidden(true)
         .allowsHitTesting(false)
+    }
+
+    private nonisolated static func paralaje(_ geometria: GeometryProxy, mueve: Bool, factor: CGFloat) -> CGFloat {
+        guard mueve else { return 0 }
+        let desplazamiento = geometria.frame(in: .scrollView(axis: .vertical)).minY
+        return max(-12, min(18, -desplazamiento * factor))
+    }
+
+    private var ambiente: some View {
+        Canvas { contexto, tamano in
+            for i in 0..<16 {
+                let x = tamano.width * CGFloat((i * 41 + 7) % 101) / 100
+                let y = tamano.height * (0.20 + CGFloat((i * 29) % 65) / 100)
+                let lado: CGFloat = i.isMultiple(of: 4) ? 3.5 : 1.6
+                let punto = CGRect(x: x, y: y, width: lado, height: lado)
+                contexto.fill(Path(ellipseIn: punto.insetBy(dx: -2, dy: -2)),
+                              with: .color(Tema.bronce.opacity(0.32)))
+                contexto.fill(Path(ellipseIn: punto), with: .color(Tema.luzOro.opacity(0.65)))
+            }
+        }
     }
 }
 
@@ -46,20 +92,32 @@ struct MedallonDojo: View {
 
 // Solo el halo decorativo se redibuja en el tiempo. El progreso y la cifra son SwiftUI.
 struct ParticulasAnillo: View {
-    let intensidad: Double
+    let avance: Double
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @Environment(\.scenePhase) private var fase
+    @State private var animando = false
 
     var body: some View {
         Group {
             if reducirMovimiento {
                 chispas(tiempo: 0)
             } else {
-                TimelineView(.animation(minimumInterval: 1.0 / 24, paused: fase != .active)) { contexto in
+                TimelineView(.animation(minimumInterval: 1.0 / 24, paused: fase != .active || !animando)) { contexto in
                     chispas(tiempo: contexto.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 120))
                 }
             }
         }
+        .task(id: avance) {
+            guard !reducirMovimiento else { return }
+            animando = true
+            do {
+                try await Task.sleep(for: .seconds(2.4))
+                animando = false
+            } catch {
+                // Un cambio de XP deja que la nueva tarea controle las partículas.
+            }
+        }
+        .onDisappear { animando = false }
         .accessibilityHidden(true)
         .allowsHitTesting(false)
     }
@@ -67,18 +125,47 @@ struct ParticulasAnillo: View {
     private func chispas(tiempo: Double) -> some View {
         Canvas { contexto, tamano in
             let centro = CGPoint(x: tamano.width / 2, y: tamano.height / 2)
-            let radio = min(tamano.width, tamano.height) * 0.42
-            for i in 0..<34 {
+            let radio = (min(tamano.width, tamano.height) - 52) / 2
+            for i in 0..<48 {
                 let fase = Double(i) * 2.39996
                 let brillo = 0.50 + 0.50 * sin(tiempo * 0.8 + fase)
-                let angulo = fase + 0.025 * sin(tiempo * 0.5 + fase)
-                let distancia = radio + CGFloat((i * 37) % 19)
-                let lado = i.isMultiple(of: 7) ? 2.7 : 1.35
-                let punto = CGRect(x: centro.x + cos(angulo) * distancia,
-                                   y: centro.y + sin(angulo) * distancia,
-                                   width: lado, height: lado)
-                contexto.fill(Path(ellipseIn: punto), with: .color(Tema.luzOro.opacity((0.19 + brillo * 0.65) * intensidad)))
+                let angulo = fase + 0.024 * sin(tiempo * 0.6 + fase)
+                let distancia = radio + CGFloat((i * 37) % 23) + 3 * sin(tiempo * 0.7 + fase)
+                let vuelta = ((angulo + .pi / 2) / (2 * .pi))
+                let encendido = vuelta - floor(vuelta) <= avance && avance > 0
+                let lado: CGFloat = i.isMultiple(of: 5) ? 3.0 : 1.6
+                let x = centro.x + cos(angulo) * distancia
+                let y = centro.y + sin(angulo) * distancia
+                let punto = CGRect(x: x - lado / 2, y: y - lado / 2, width: lado, height: lado)
+                let opacidad = (encendido ? 0.54 : 0.18) + brillo * (encendido ? 0.44 : 0.36)
+                contexto.fill(Path(ellipseIn: punto.insetBy(dx: -2, dy: -2)),
+                              with: .color(Tema.dorado.opacity(opacidad * 0.18)))
+                contexto.fill(Path(ellipseIn: punto), with: .color(Tema.luzOro.opacity(opacidad)))
             }
         }
+    }
+}
+
+struct CelebracionXP: View {
+    let disparo: Int
+
+    var body: some View {
+        ZStack {
+            Circle().strokeBorder(Tema.luzOro, lineWidth: 2)
+            Image(systemName: "sparkles")
+                .font(.title.weight(.light))
+                .foregroundStyle(Tema.luzOro)
+                .offset(x: 56, y: -73)
+        }
+        .shadow(color: Tema.dorado, radius: 9)
+        .phaseAnimator([0, 1, 2], trigger: disparo) { contenido, fase in
+            contenido
+                .opacity(fase == 1 ? 0.95 : 0)
+                .scaleEffect(fase == 2 ? 1.55 : (fase == 1 ? 1.10 : 0.94))
+        } animation: { fase in
+            .easeOut(duration: fase == 1 ? 0.23 : 0.72)
+        }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
     }
 }

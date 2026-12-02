@@ -15,6 +15,7 @@ struct HoyView: View {
     @AppStorage("rango") private var rangoGuardado: Int = 0
 
     @State private var mostrarAscenso = false
+    @State private var mostrarRequisitos = false
     @State private var categoriaRapida: CategoriaTiempo?
     @State private var tareaACompletar: TaskItem?
 
@@ -48,7 +49,6 @@ struct HoyView: View {
                     planManana
                     AccesosModulos()
                     entrenamiento
-                    TarjetaCinturon(rango: rango, progreso: p)
                     TarjetaSesion()
 
                     TituloSeccion(texto: "Anotar a mano (vale 25%)")
@@ -59,7 +59,7 @@ struct HoyView: View {
             }
             .background(Tema.fondo.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
-            .toolbarBackground(Tema.fondo, for: .tabBar)
+            .toolbarBackground(Tema.grafito, for: .tabBar)
             .toolbarBackground(.visible, for: .tabBar)
             .sheet(item: $tareaACompletar) { tarea in
                 CompletarTareaView(tarea: tarea)
@@ -68,10 +68,25 @@ struct HoyView: View {
         .sheet(item: $categoriaRapida) { categoria in
             NuevoTiempoView(categoriaInicial: categoria)
         }
+        .sheet(isPresented: $mostrarRequisitos) {
+            NavigationStack {
+                ScrollView {
+                    TarjetaCinturon(rango: rango, progreso: p)
+                        .padding(Tema.margen)
+                }
+                .background(Tema.fondo.ignoresSafeArea())
+                .navigationTitle("Requisitos de ascenso")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Cerrar") { mostrarRequisitos = false }
+                    }
+                }
+            }
+        }
         .fullScreenCover(isPresented: $mostrarAscenso) {
             AscensoView(rango: rango)
         }
-        .sensoryFeedback(.success, trigger: p.xpTotal) { anterior, actual in actual > anterior }
         .onAppear(perform: revisarAscenso)
         .onChange(of: eventos.count) { _, _ in
             revisarAscenso()
@@ -86,18 +101,16 @@ struct HoyView: View {
             AnilloXP(xpHoy: p.xpHoy)
                 .padding(.vertical, 13)
             HStack(spacing: 4) {
-                Dato(valor: "\(p.racha)", titulo: "Racha", icono: "flame.fill",
-                     color: Color(red: 1, green: 0.63, blue: 0.34), integrado: true)
-                Dato(valor: Formato.numero(p.xpTotal), titulo: "XP total", icono: "sparkle", integrado: true)
-                Dato(valor: "\(p.diasCumplidos30)/30", titulo: "Consistencia", icono: "checkmark.circle",
-                     color: Tema.jade, integrado: true)
+                Dato(valor: "\(p.racha)", titulo: "Racha", icono: "flame.fill", arte: "EstadisticaRacha")
+                Dato(valor: Formato.numero(p.xpTotal), titulo: "XP total", icono: "star.fill", arte: "EstadisticaXP")
+                Dato(valor: "\(p.diasCumplidos30)/30", titulo: "Consistencia", icono: "shield.fill", arte: "EstadisticaConsistencia")
             }
             .padding(.horizontal, 6)
-            .modifier(SuperficieDojo())
+            .modifier(SuperficieDojo(destacada: true))
         }
         .padding(.top, 8)
         .background {
-            EscenarioDojo().padding(.horizontal, -Tema.margen)
+            EscenarioDojo(cinematico: true).padding(.horizontal, -Tema.margen)
         }
     }
 
@@ -126,23 +139,31 @@ struct HoyView: View {
     }
 
     private var cinturonActual: some View {
-        HStack(spacing: 12) {
-            CinturonView(rango: rango, alto: 27, brilla: true)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(rango.titulo)
-                    .font(.subheadline.weight(.semibold))
-                if rango.indice < Rango.maximo {
-                    Text("Siguiente: \(Rango(indice: rango.indice + 1).titulo)")
-                        .font(.caption)
-                        .foregroundStyle(Tema.tenue)
+        Button {
+            mostrarRequisitos = true
+        } label: {
+            HStack(spacing: 10) {
+                CinturonView(rango: rango, alto: 38, brilla: true)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(rango.titulo)
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                    Text("Requisitos de ascenso")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Tema.luzOro)
                 }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Tema.dorado)
+                    .accessibilityHidden(true)
             }
-            Spacer(minLength: 0)
+            .padding(.vertical, 10)
+            .padding(.horizontal, 12)
+            .modifier(SuperficieDojo(destacada: true))
         }
-        .padding(.vertical, 9)
-        .padding(.horizontal, 12)
-        .modifier(SuperficieDojo(destacada: true))
+        .buttonStyle(PresionDojo())
     }
 
     private var planManana: some View {

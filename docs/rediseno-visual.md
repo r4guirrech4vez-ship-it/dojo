@@ -24,3 +24,17 @@ La comparativa muestra la misma simulación antes y después en Chromium.
 - Chromium y Playwright verificaron el límite de tres misiones, el acceso al listado, foto y ubicación simuladas, XP y meta completada, estado vacío, cronómetro de sesión, perfil, apertura y cierre de la ceremonia y movimiento reducido. Se comprobó el desbordamiento horizontal a 320, 390, 430, 470 y 1280 px.
 - Se verificaron la sintaxis de los siete archivos Swift modificados o nuevos, la lectura de los recursos gráficos y los cambios con `git diff --check`.
 - El flujo existente «Dojo iOS» genera en GitHub Actions el proyecto Xcode y compila para iPhone. La revisión en simulador o dispositivo sigue pendiente, incluida la comprobación de VoiceOver, tamaños de letra de accesibilidad, hápticas, consumo y funcionamiento de los permisos e integraciones.
+
+## DOJO Cinematic V2
+
+La comparativa web muestra el piloto inicial a la izquierda y V2 a la derecha.
+
+![Hoy en Chromium con DOJO Cinematic V1 y V2](hoy-v1-v2.jpg)
+
+![Tarjeta Sensei en V2](sensei-v2.jpg)
+
+- El anillo combina un bisel con reflejos, un arco proporcional, un destello en el extremo y un número de mayor tamaño. Al ganar XP, el arco y el número se actualizan con una animación. El cruce de la meta vigente de 100 XP activa una onda de luz y la respuesta háptica de éxito en iOS.
+- El cinturón creció y ahora muestra la barra de grados sobre la tela. Tocar la pieza abre los requisitos calculados con la misma progresión. El Sensei conserva sus consejos y acciones con un retrato nuevo.
+- La escena separa el dojo, las brasas y el primer plano de sakura. Las capas se desplazan a ritmos distintos al hacer scroll. La barra de pestañas nativa mantiene sus destinos y resalta la selección. La llama, estrella y escudo provienen de imágenes independientes.
+- Se añadieron un JPEG de 336 × 430 para Sensei, un PNG transparente de 320 × 398 para sakura y tres PNG transparentes de 112 × 112 para las estadísticas. Suman unos 189 KiB. Reducir movimiento detiene el paralaje y las transiciones. Las partículas nativas se actualizan como máximo a 24 fps durante un intervalo breve y se pausan en segundo plano. Falta medir el objetivo de 60 FPS y el consumo en iPhone.
+- En Chromium se verificaron los recursos, cinco anchos, el arco con XP negativa, cero, parcial y por encima de la meta, la celebración al pasar de 85 a 110 XP, el acceso a requisitos, la ceremonia de demostración y el modo de movimiento reducido.

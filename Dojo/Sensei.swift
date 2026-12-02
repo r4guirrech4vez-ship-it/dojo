@@ -266,19 +266,33 @@ struct TarjetaSensei: View {
 
     var body: some View {
         let consejos = Array(Sensei.consejos(datos).prefix(3))
-        Tarjeta {
+        Tarjeta(destacada: true) {
             VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Label("Sensei", systemImage: "figure.martial.arts")
-                        .font(.headline)
-                        .foregroundStyle(Tema.dorado)
-                    Spacer()
-                    NavigationLink {
-                        SenseiView(datos: datos)
-                    } label: {
-                        Text("Ver todo").font(.footnote)
+                HStack(spacing: 13) {
+                    Image("RetratoSensei")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 76, height: 84)
+                        .clipShape(.rect(cornerRadius: 12))
+                        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Tema.dorado.opacity(0.52)) }
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Sensei")
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(Tema.luzOro)
+                            .accessibilityAddTraits(.isHeader)
+                        NavigationLink {
+                            SenseiView(datos: datos)
+                        } label: {
+                            Label("Ver consejos", systemImage: "arrow.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Tema.dorado)
+                                .frame(minHeight: 44, alignment: .leading)
+                        }
+                        .buttonStyle(PresionDojo())
                     }
                 }
+                Divider().overlay(Tema.dorado.opacity(0.16))
                 ForEach(consejos) { c in
                     FilaConsejo(consejo: c, agregado: c.sugerencia.map { agregados.contains($0.titulo) } ?? false) {
                         agregar(c)

@@ -52,20 +52,34 @@ struct CinturonView: View {
     var brilla = false
 
     var body: some View {
-        VStack(spacing: 3) {
-            Image(rango.cinturon.imagenTela)
-                .resizable()
-                .scaledToFit()
-                .frame(height: alto)
-                .shadow(color: rango.cinturon.aura.opacity(brilla ? 0.32 : 0), radius: 13)
-            if rango.grados > 0 {
-                HStack(spacing: 3) {
-                    ForEach(0..<rango.grados, id: \.self) { _ in
-                        Capsule().fill(Tema.luzOro).frame(width: 7, height: 2)
+        Image(rango.cinturon.imagenTela)
+            .resizable()
+            .scaledToFit()
+            .overlay {
+                GeometryReader { tela in
+                    let ancho = tela.size.width
+                    let alto = tela.size.height
+                    HStack(spacing: ancho * 0.012) {
+                        ForEach(0..<rango.grados, id: \.self) { _ in
+                            Rectangle()
+                                .fill(Color(white: 0.91))
+                                .frame(width: ancho * 0.026)
+                        }
                     }
+                    .frame(width: ancho * 0.17, height: alto * 0.29)
+                    .background {
+                        LinearGradient(colors: [rango.cinturon.barra, rango.cinturon.barra.opacity(0.8), .black],
+                                       startPoint: .top, endPoint: .bottom)
+                    }
+                    .clipShape(.rect(cornerRadius: 1))
+                    .overlay { Rectangle().strokeBorder(.white.opacity(0.16), lineWidth: 0.5) }
+                    .rotationEffect(.degrees(23))
+                    .position(x: ancho * 0.85, y: alto * 0.75)
                 }
             }
-        }
+            .frame(height: alto)
+            .shadow(color: .black.opacity(0.8), radius: 5, y: 4)
+            .shadow(color: rango.cinturon.aura.opacity(brilla ? 0.30 : 0), radius: 11)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(rango.titulo)
     }

@@ -54,7 +54,8 @@ struct AnilloXP: View {
     let xpHoy: Int
 
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-    @ScaledMetric(relativeTo: .largeTitle) private var tamano: CGFloat = 184
+    @ScaledMetric(relativeTo: .largeTitle) private var tamano: CGFloat = 190
+    @State private var celebracion = 0
 
     private var avance: Double {
         min(1, Double(max(0, xpHoy)) / Double(Game.metaDiaria))
@@ -64,38 +65,76 @@ struct AnilloXP: View {
 
     var body: some View {
         let lado = min(tamano, 220)
-        let metal = AngularGradient(colors: [Tema.luzOro, Tema.bronce, Tema.dorado, Tema.luzOro],
-                                    center: .center, startAngle: .zero, endAngle: .degrees(360))
+        let arco = Circle().trim(from: 0, to: avance)
+        let luz = AngularGradient(stops: [
+            .init(color: Tema.luzOro, location: 0),
+            .init(color: Color(red: 1, green: 0.69, blue: 0.30), location: 0.30),
+            .init(color: Tema.luzOro, location: 0.57),
+            .init(color: Tema.dorado, location: 0.80),
+            .init(color: Tema.luzOro, location: 1)
+        ], center: .center)
         VStack(spacing: 8) {
             ZStack {
                 Circle()
-                    .fill(RadialGradient(colors: [Tema.fondo.opacity(0.94), Tema.fondo],
-                                         center: .center, startRadius: 12, endRadius: lado / 2))
-                Circle().strokeBorder(Tema.dorado.opacity(0.16), lineWidth: 1)
-                    .padding(10)
-                Circle().strokeBorder(Tema.dorado.opacity(0.36), lineWidth: 1)
-                    .padding(-7)
-                Circle().strokeBorder(Tema.bronce.opacity(0.65), lineWidth: 5)
-                if avance > 0 {
-                    Circle()
-                        .trim(from: 0, to: avance)
-                        .stroke(metal, style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                        .shadow(color: Tema.dorado, radius: 7)
-                        .shadow(color: Tema.bronce.opacity(0.85), radius: 18)
-                }
+                    .fill(Tema.fondo.opacity(0.78))
+                    .blur(radius: 18)
+                    .padding(-19)
                 Circle()
-                    .trim(from: 0.62, to: 0.86)
-                    .stroke(Tema.luzOro.opacity(0.68), style: StrokeStyle(lineWidth: 1, lineCap: .round))
-                ParticulasAnillo(intensidad: cumplido ? 1 : 0.74)
-                    .padding(-18)
+                    .strokeBorder(Tema.bronce.opacity(0.85), lineWidth: 7)
+                    .blur(radius: 11)
+                    .padding(-3)
+                Circle()
+                    .fill(RadialGradient(colors: [Tema.fondo.opacity(0.96), Tema.fondo],
+                                         center: .center, startRadius: 10, endRadius: lado / 2))
+                Circle().strokeBorder(Tema.dorado.opacity(0.22), lineWidth: 1)
+                    .padding(9)
+                Circle().strokeBorder(Tema.bronce.opacity(0.72), lineWidth: 1)
+                    .padding(-7)
+                Circle()
+                    .strokeBorder(LinearGradient(colors: [Tema.luzOro.opacity(0.82), Tema.bronce.opacity(0.27),
+                                                          Tema.fondo, Tema.dorado.opacity(0.64)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 4)
+                    .padding(-4)
+                Circle()
+                    .strokeBorder(Tema.dorado.opacity(0.43), lineWidth: 3)
+                    .shadow(color: Tema.bronce, radius: 5)
+
+                ZStack {
+                    arco.stroke(Tema.bronce, style: StrokeStyle(lineWidth: 18, lineCap: .round))
+                        .blur(radius: 10)
+                    arco.stroke(Tema.dorado, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                        .blur(radius: 4)
+                    arco.stroke(luz, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                    arco.stroke(Tema.luzOro.opacity(0.9), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+                }
+                .rotationEffect(.degrees(-90))
+                .opacity(avance == 0 ? 0 : 1)
+
+                ParticulasAnillo(avance: avance)
+                    .padding(-26)
+
+                ZStack {
+                    Capsule().fill(Tema.luzOro).frame(width: 28, height: 1.5)
+                    Capsule().fill(Tema.luzOro).frame(width: 1.5, height: 19)
+                    Circle().fill(.white).frame(width: 5, height: 5)
+                }
+                .shadow(color: Tema.dorado, radius: 7)
+                .offset(y: -lado / 2)
+                .rotationEffect(.degrees(360 * avance))
+                .opacity(avance == 0 ? 0 : 1)
+                .accessibilityHidden(true)
+
+                if !reducirMovimiento {
+                    CelebracionXP(disparo: celebracion)
+                }
 
                 VStack(spacing: 2) {
                     Text("XP de hoy")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Tema.luzOro)
                     Text(Formato.numero(xpHoy))
-                        .font(.system(size: lado * 0.28, weight: .semibold))
+                        .font(.system(size: lado * 0.35, weight: .heavy))
+                        .foregroundStyle(Tema.luzOro)
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.37)
@@ -118,6 +157,13 @@ struct AnilloXP: View {
             }
         }
         .animation(reducirMovimiento ? nil : .spring(response: 0.65, dampingFraction: 0.79), value: xpHoy)
+        .onChange(of: cumplido) { anterior, actual in
+            if !anterior && actual && !reducirMovimiento { celebracion += 1 }
+        }
+        .sensoryFeedback(trigger: xpHoy) { anterior, actual in
+            guard actual > anterior else { return nil }
+            return anterior < Game.metaDiaria && actual >= Game.metaDiaria ? .success : .impact(weight: .light)
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("XP de hoy")
         .accessibilityValue(cumplido
@@ -131,11 +177,20 @@ struct Dato: View {
     let titulo: String
     let icono: String
     var color: Color = Tema.dorado
-    var integrado = false
+    var arte: String? = nil
 
     var body: some View {
         VStack(spacing: 4) {
-            Image(systemName: icono).font(.subheadline).foregroundStyle(color)
+            if let arte {
+                Image(arte)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 24, height: 24)
+                    .shadow(color: Tema.bronce.opacity(0.8), radius: 6, y: 2)
+                    .accessibilityHidden(true)
+            } else {
+                Image(systemName: icono).font(.subheadline).foregroundStyle(color)
+            }
             Text(valor)
                 .font(.title3.weight(.semibold))
                 .monospacedDigit()
@@ -146,7 +201,7 @@ struct Dato: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
         .background {
-            if !integrado {
+            if arte == nil {
                 Color.clear.modifier(SuperficieDojo())
             }
         }

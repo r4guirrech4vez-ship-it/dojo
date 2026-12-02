@@ -56,10 +56,9 @@ body{display:flex;justify-content:center;align-items:flex-start;padding:24px 0}
 .toast.on{transform:translate(-50%,0)}
 .cer{position:absolute;inset:0;z-index:20;background:radial-gradient(circle at 50% 40%,rgba(242,191,64,.38),rgba(5,7,12,.97) 65%);display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:36px;text-align:center}
 .cer.on{display:flex}
-.cer .belt{width:min(250px,100%);animation:pop 1s cubic-bezier(.3,1.6,.5,1) both}
+.cer .belt{position:relative;width:min(250px,100%);animation:pop 1s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes pop{from{transform:scale(.15) rotate(-30deg);opacity:0}to{transform:none;opacity:1}}
 .cer .t{animation:up .7s .5s both}@keyframes up{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
-.stripe{display:block;width:16px;height:3px;background:var(--champan);border-radius:4px;margin:4px auto 0}
 :root{
   --obsidiana:#0a0908;--grafito:#1b1815;--champan:#e8bf80;
   --luz:#ffe8b3;--bronce:#945c29;--tenue:#c7bdb0;--jade:#6bd6a3;
@@ -79,37 +78,73 @@ body{background:radial-gradient(ellipse at 50% 0%,#302319,var(--obsidiana) 68%)}
 .card,.stats{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);
   box-shadow:0 6px 12px #0005;backdrop-filter:none}
 .card.emphasis{border-color:rgba(232,191,128,.49)}
-button:focus-visible{outline:2px solid var(--luz);outline-offset:2px}
+button:focus-visible,a:focus-visible{outline:2px solid var(--luz);outline-offset:2px}
 .btn.g,.toast{background:linear-gradient(132deg,var(--luz),var(--champan) 62%,#ba803a)}
 .hero{position:relative;isolation:isolate;padding:5px 0 0}
 .hero::before{content:"";position:absolute;z-index:-1;inset:-56px -16px 0;
-  background:linear-gradient(to bottom,#0a0908a6,#0a090814 32%,#0a090829 64%,var(--obsidiana)),
+  background:linear-gradient(to bottom,#0a0908b0,#0a09081c 30%,#0a09083b 65%,var(--obsidiana)),
     url("Dojo/Assets.xcassets/DojoAtardecer.imageset/Escena.jpg") center bottom / cover no-repeat}
+.scene-front,.scene-embers{position:absolute;z-index:-1;pointer-events:none}
+.scene-front{top:-55px;right:-16px;width:42%;height:150px;object-fit:contain;object-position:top right;opacity:.58}
+.scene-embers{inset:8% 0 13%}
+.scene-embers i{position:absolute;width:var(--size);height:var(--size);border-radius:50%;background:#ffdb9b;
+  box-shadow:0 0 7px #f2a744;opacity:.54}
+@supports(animation-timeline:scroll()){
+  .hero::before,.scene-front,.scene-embers{animation:scene-depth linear both;animation-timeline:scroll(nearest block);
+    animation-range:0 420px}
+  .hero::before{--shift:16px}
+  .scene-front{--shift:-28px}
+  .scene-embers{--shift:-19px}
+}
+@keyframes scene-depth{to{transform:translateY(var(--shift))}}
 .greeting{margin-bottom:13px}
 .greeting h1{font-size:24px;font-weight:650}
 .greeting p{font-size:14px;margin-top:3px;color:var(--luz)}
 .avatar{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;
   background:#140f0cdc;border:1px solid var(--champan);color:var(--champan);cursor:pointer}
 .avatar svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7}
-.rank{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:0}
-.rank img{width:86px;height:auto;filter:drop-shadow(0 0 9px #f1d6a94a)}
-.rank span{display:block;margin-top:3px}
+.rank{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:0;color:inherit;text-decoration:none}
+.rank:hover{border-color:var(--champan)}
+.rank .belt{position:relative;display:block;width:min(120px,35%);flex:none}
+.belt img{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 5px #0009) drop-shadow(0 0 8px #f1d6a943)}
+.belt-band{position:absolute;left:85%;top:75%;width:17%;height:29%;display:flex;justify-content:center;gap:7%;
+  transform:translate(-50%,-50%) rotate(23deg);border-radius:1px;border:1px solid #ffffff24;
+  background:linear-gradient(#151515,#0b0b0b);box-shadow:0 1px 2px #0006}
+.belt-band i{width:15%;background:#e8e6e0}
+.rank span.mu{display:block;margin-top:3px;color:var(--luz)}
+.rank .chevron{margin-left:auto;color:var(--champan);font-size:20px}
+#requisitos{scroll-margin-top:16px}
 .xp{display:grid;justify-items:center;margin:23px 0 20px}
-.ringw{position:relative;isolation:isolate;width:clamp(164px,56vw,184px);aspect-ratio:1;border-radius:50%;
+.ringw{position:relative;isolation:isolate;width:clamp(164px,60vw,190px);aspect-ratio:1;border-radius:50%;
   display:grid;place-items:center;background:radial-gradient(circle,#21170cf5,var(--obsidiana) 76%);
-  border:1px solid #a17648;box-shadow:0 0 29px #e49b4242,inset 0 0 13px #b8864836}
+  border:1px solid #bc8345;
+  box-shadow:0 0 0 14px #140e0950,0 0 34px #0a0908d9,0 0 22px #ffb15280,inset 0 0 15px #a0663445}
 .ringw::before,.ringw::after{content:"";position:absolute;pointer-events:none;border-radius:50%;inset:8px;border:1px solid #e8bf803d}
-.ringw::after{inset:-7px;border-color:#e8bf8066}
+.ringw::after{inset:-6px;border:3px solid transparent;border-top-color:#f8d09a97;
+  border-left-color:#bb855695;border-bottom-color:#6c432b86;border-right-color:#efc48856;
+  box-shadow:0 0 14px #ffad4e68,inset 0 0 4px #ffd27779}
 .ringw svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform:rotate(-90deg)}
 .ringc{z-index:1;text-align:center}
-.ringc .num{font-size:52px;line-height:1.13;font-weight:650}
+.ringc .num{font-size:65px;line-height:1.05;font-weight:780;color:var(--luz);text-shadow:0 1px 15px #ffbd5640}
+.ringw.gain .num{animation:xp-gain .55s ease-out}
+.ringw.gain circle[stroke-dashoffset]{animation:xp-arco .62s cubic-bezier(.2,.8,.3,1) both}
+.ring-tip{transform:rotate(var(--angle));transform-origin:105px 105px}
+.ringw.gain .ring-tip{animation:xp-tip .62s cubic-bezier(.2,.8,.3,1) both}
+.ringw.celebrates .xp-wave{position:absolute;inset:0;border:2px solid var(--luz);border-radius:50%;
+  box-shadow:0 0 16px #ffc679;pointer-events:none;animation:xp-wave .88s .42s ease-out both}
+@keyframes xp-gain{0%{transform:translateY(5px);opacity:.68}45%{transform:translateY(-1px) scale(1.07)}}
+@keyframes xp-arco{from{stroke-dashoffset:var(--dash-before)}}
+@keyframes xp-tip{from{transform:rotate(var(--angle-before))}}
+@keyframes xp-wave{0%{opacity:0;transform:scale(1)}25%{opacity:1}100%{opacity:0;transform:scale(1.55)}}
 .ringc p{font-size:13px;color:var(--tenue)}
 .xp .result{margin-top:13px;font-weight:650;font-size:13px;background:var(--obsidiana);border-radius:30px;padding:4px 10px}
 .spark{position:absolute;z-index:1;width:var(--s);height:var(--s);border-radius:50%;background:var(--luz);
-  box-shadow:0 0 7px #ffb345;opacity:.55;pointer-events:none;animation:twinkle 3.8s var(--delay) ease-in-out infinite alternate}
-@keyframes twinkle{to{opacity:.16;transform:translate(1px,-2px)}}
+  box-shadow:0 0 7px 1px #ffb345;opacity:var(--alpha);pointer-events:none;
+  animation:twinkle 2.8s var(--delay) ease-in-out 2 alternate}
+@keyframes twinkle{to{opacity:calc(var(--alpha) * .44);transform:translate(2px,-2px)}}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 12px;padding:9px 4px}
 .stat{text-align:center;min-width:0;padding:2px}
+.stat img{display:block;width:26px;height:26px;object-fit:contain;margin:auto;filter:drop-shadow(0 2px 5px #bc763985)}
 .stat+.stat{border-left:1px solid #e8bf8030}
 .stat b{display:block;font-size:20px;margin:1px 0 2px;overflow-wrap:anywhere}
 .missions{padding:11px 13px}
@@ -126,11 +161,22 @@ button:focus-visible{outline:2px solid var(--luz);outline-offset:2px}
 .missions .task{padding:10px 2px}
 .missions .empty{padding:4px 0 8px}
 .xp-path{margin-top:14px}
+.sensei{position:relative;isolation:isolate;overflow:hidden;min-height:118px;padding:15px 14px 15px 98px;
+  background:linear-gradient(125deg,#312119,#110f0c 75%)}
+.sensei img{position:absolute;z-index:-1;inset:0 auto 0 0;width:104px;height:100%;object-fit:cover;object-position:center 35%;
+  mask-image:linear-gradient(90deg,#000 61%,transparent)}
+.sensei h2{font-size:19px;color:var(--luz);margin-bottom:5px}
+.sensei p{font-size:13px;color:var(--tenue);margin-top:4px;line-height:1.4}
+.tabs{box-shadow:inset 0 1px 0 #ffda8c34,0 -9px 22px #0005;background:linear-gradient(#201910,#0e0c0a)}
+.tabs button.on{background:radial-gradient(ellipse at 50% 8%,#bb793d3d,transparent 67%);font-weight:650}
+.tabs button.on::after{content:"";width:12px;height:2px;border-radius:4px;background:var(--champan);
+  box-shadow:0 0 8px var(--champan)}
+
 .medallion{width:64px;height:64px;object-fit:contain}
 .cer{background:radial-gradient(circle at 50% 35%,#533416f2,var(--obsidiana) 68%)}
 .cer .belt img{display:block;width:100%;height:auto}
 @media(max-width:430px){.phone{height:100dvh}.tabs{height:calc(66px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}.scr{bottom:calc(66px + env(safe-area-inset-bottom))}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.xp-wave{display:none}}
 </style>
 </head>
 <body>
@@ -142,7 +188,7 @@ button:focus-visible{outline:2px solid var(--luz);outline-offset:2px}
   <div class="cer" id="cer">
     <div class="gold t" style="letter-spacing:7px;font-size:12px;font-weight:800">ASCENSO</div>
     <img class="medallion t" src="Dojo/Assets.xcassets/MedallonChampan.imageset/Medallon.png" alt="">
-    <div class="belt"><img src="Dojo/Assets.xcassets/CinturonBlanco.imageset/Tela.png" alt=""><span class="stripe"></span></div>
+    <div class="belt"><img src="Dojo/Assets.xcassets/CinturonBlanco.imageset/Tela.png" alt=""><span class="belt-band" aria-hidden="true"><i></i></span></div>
     <div class="h1 t">Cinturón Blanco · 1 grado</div>
     <div class="mu t" style="font-size:14px">Nadie te lo regaló. Te lo ganaste día a día.</div>
     <button class="btn g w t" onclick="document.getElementById('cer').classList.remove('on')">Oss</button>
@@ -150,7 +196,9 @@ button:focus-visible{outline:2px solid var(--luz);outline-offset:2px}
 </div>
 <script>
 const IC={hoy:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',tareas:'<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',sesion:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',perfil:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'};
-const beltWhite = 'Dojo/Assets.xcassets/CinturonBlanco.imageset/Tela.png';
+const catalog = 'Dojo/Assets.xcassets';
+const beltWhite = `${catalog}/CinturonBlanco.imageset/Tela.png`;
+const statArt = name => `${catalog}/Estadistica${name}.imageset/Metal.png`;
 const CT=[['Deporte',40,'Academia'],['Estudio',35,'Casa'],['Familia',30,'Parque'],['Hogar',25,'Casa']];
 const S={tab:'hoy',xp:1310,hoy:35,racha:2,cum:7,open:-1,foto:0,gps:0,err:'',cat:0,ses:null,
  t:[{n:'Entrenar jiu jitsu',x:50,lug:'Academia de jiu jitsu',plan:1,d:0},{n:'Ordenar la bodega',x:25,lug:'',plan:1,d:0},{n:'Revisar gastos del mes',x:25,lug:'',plan:1,d:0},{n:'Lavar el auto',x:25,lug:'',plan:0,d:0}],
@@ -160,7 +208,7 @@ const f=n=>Math.round(n).toLocaleString('es-CL');
 const val=t=>Math.round(t.x*(t.plan?1:.5));
 let tt;
 function toast(m){const e=document.getElementById('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
-function gain(n,why){const a=S.hoy;S.xp+=n;S.hoy+=n;if(a<100&&S.hoy>=100){S.cum++;S.racha++}toast((n>0?'+':'')+n+' XP · '+why);render()}
+function gain(n,why){const a=S.hoy;S.xp+=n;S.hoy+=n;if(a<100&&S.hoy>=100){S.cum++;S.racha++}toast((n>0?'+':'')+n+' XP · '+why);render(a)}
 function go(t){S.tab=t;S.err='';render();document.getElementById('scr').scrollTop=0}
 function openT(i){S.open=S.open==i?-1:i;S.foto=0;S.gps=0;S.err='';render()}
 function conf(i){const t=S.t[i];if(!S.foto){S.err='Toma la foto de evidencia primero';return render()}if(t.lug&&!S.gps){S.err='Verifica tu ubicación primero';return render()}t.d=1;S.open=-1;gain(val(t),'comprobado')}
@@ -170,23 +218,40 @@ function start(){S.ses={m:0};render();iv=setInterval(()=>{S.ses.m+=5;const e=doc
 function stop(){clearInterval(iv);const m=S.ses.m;S.ses=null;if(m<15){toast('Sesión mínima: 15 minutos');return render()}gain(Math.round(CT[S.cat][1]*m/60),CT[S.cat][0].toLowerCase()+' cronometrado')}
 const dur=m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+':00';
 const bar=(p,c)=>`<div class="bar"><i style="width:${Math.round(Math.min(1,Math.max(0,p))*100)}%;background:${c}"></i></div>`;
-function ring() {
+function ring(previousXP) {
   const fraction = Math.min(1, Math.max(0, S.hoy) / 100);
+  const before = Math.min(1, Math.max(0, previousXP) / 100);
+  const gains = S.hoy > previousXP;
+  const celebrates = before < 1 && fraction === 1;
   const circumference = 2 * Math.PI * 101;
-  const sparks = Array.from({ length: 30 }, (_, i) => {
+  const sparks = Array.from({ length: 48 }, (_, i) => {
     const angle = i * 2.39996;
-    const distance = 49 + (i * 37 % 17) * 0.63;
-    return `<i class="spark" aria-hidden="true" style="left:${50 + Math.cos(angle) * distance}%;top:${50 + Math.sin(angle) * distance}%;--delay:-${i % 7 * .48}s;--s:${i % 6 === 0 ? 3 : 1.5}px"></i>`;
+    const distance = 49 + (i * 37 % 23) * 0.55;
+    const turn = (angle / (2 * Math.PI) + .25) % 1;
+    const alpha = fraction > 0 && turn <= fraction ? .91 : .42;
+    return `<i class="spark" aria-hidden="true" style="left:${50 + Math.cos(angle) * distance}%;top:${50 + Math.sin(angle) * distance}%;--delay:-${i % 7 * .48}s;--s:${i % 5 === 0 ? 3 : 1.5}px;--alpha:${alpha}"></i>`;
   }).join('');
+  const dash = `stroke-dasharray="${circumference}" stroke-dashoffset="${circumference * (1 - fraction)}"`;
   return `<div class="xp">
-    <div class="ringw">
+    <div class="ringw ${gains ? 'gain' : ''} ${celebrates ? 'celebrates' : ''}"
+      style="--dash-before:${circumference * (1 - before)};--angle-before:${before * 360}deg;--angle:${fraction * 360}deg">
       <svg viewBox="0 0 210 210" aria-hidden="true">
-        <defs><linearGradient id="oro-anillo"><stop stop-color="#945c29"/><stop offset=".47" stop-color="#e8bf80"/><stop offset="1" stop-color="#ffe8b3"/></linearGradient></defs>
-        <circle cx="105" cy="105" r="101" fill="none" stroke="#945c29" stroke-opacity=".5" stroke-width="4"/>
-        ${fraction > 0 ? `<circle cx="105" cy="105" r="101" fill="none" stroke="#f7ad4a" stroke-opacity=".65" stroke-width="9" stroke-dasharray="${circumference}" stroke-dashoffset="${circumference * (1 - fraction)}" style="filter:blur(5px)"/>
-        <circle cx="105" cy="105" r="101" fill="none" stroke="url(#oro-anillo)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${circumference}" stroke-dashoffset="${circumference * (1 - fraction)}"/>` : ''}
+        <defs><linearGradient id="oro-anillo" x2="1" y2="1"><stop stop-color="#ffe8b3"/><stop offset=".47" stop-color="#ffb34e"/><stop offset="1" stop-color="#fff2c9"/></linearGradient></defs>
+        <circle cx="105" cy="105" r="101" fill="none" stroke="#ba7e3f" stroke-opacity=".7" stroke-width="3"/>
+        ${fraction > 0 ? `
+        <g fill="none" stroke-linecap="round">
+          <circle cx="105" cy="105" r="101" stroke="#ff942f" stroke-width="20" opacity=".82" ${dash} style="filter:blur(9px)"/>
+          <circle cx="105" cy="105" r="101" stroke="#ffbb64" stroke-width="11" ${dash} style="filter:blur(4px)"/>
+          <circle cx="105" cy="105" r="101" stroke="url(#oro-anillo)" stroke-width="6" ${dash}/>
+          <circle cx="105" cy="105" r="101" stroke="#fff1c7" stroke-width="1.8" ${dash}/>
+        </g>
+        <g class="ring-tip" style="filter:drop-shadow(0 0 7px #ffb345)">
+          <path d="M196 105h20 M206 90v30" stroke="#ffe8b3" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="206" cy="105" r="2.6" fill="#fff"/>
+        </g>` : ''}
       </svg>
       ${sparks}
+      ${celebrates ? '<div class="xp-wave" aria-hidden="true"></div>' : ''}
       <div class="ringc"><p>XP de hoy</p><div class="num">${f(S.hoy)}</div><p>Meta: 100 XP</p></div>
     </div>
     ${fraction === 1 ? '<p class="green result">✓ Día cumplido</p>' : ''}
@@ -212,21 +277,31 @@ function radar(){const n=7,R=92,c=130,mx=Math.max(5,...S.lv);const pt=(i,v)=>{co
 function heat(){let h='';for(let i=0;i<84;i++){const r=(Math.sin(i*12.9898)*43758.5453)%1,v=Math.abs(r);const on=i>71?(v>.42):false;const mid=i>71&&!on&&v>.2;h+=`<i style="${on?'background:linear-gradient(135deg,#ffd76a,#f2a93b);box-shadow:0 0 8px rgba(242,191,64,.5)':mid?'background:rgba(242,191,64,.3)':''}"></i>`}return h}
 function bars(){const d=[0,0,60,120,40,110,150,90,130,20,105,140,115,S.hoy];return d.map((v,i)=>`<i class="${v>=100?'ok':''}" style="height:${Math.max(3,Math.min(100,v/1.6))}%;animation-delay:${i*40}ms"></i>`).join('')+'<div class="meta" style="bottom:62.5%"></div>'}
 const V={
-hoy(){return `<section class="hero" aria-label="Hoy">
+hoy(previousXP){return `<section class="hero" aria-label="Hoy">
+  <img class="scene-front" src="${catalog}/SakuraPrimerPlano.imageset/Sakura.png" alt="">
+  <div class="scene-embers" aria-hidden="true">${Array.from({length:16}, (_, i) =>
+    `<i style="left:${(i * 41 + 7) % 101}%;top:${(i * 29) % 99}%;--size:${i % 4 === 0 ? 3.5 : 1.6}px"></i>`).join('')}</div>
   <header class="row greeting">
     <button class="avatar" aria-label="Mi perfil" onclick="go('perfil')"><svg viewBox="0 0 24 24" aria-hidden="true">${IC.perfil}</svg></button>
     <div><h1>Oss</h1><p>Día 12 en el camino</p></div>
   </header>
-  <div class="card emphasis rank"><img src="${beltWhite}" alt=""><div><b>Cinturón Blanco</b><span class="mu">Siguiente: Cinturón Blanco · 1 grado</span></div></div>
-  ${ring()}
+  <a class="card emphasis rank" href="#requisitos"><span class="belt"><img src="${beltWhite}" alt=""><span class="belt-band" aria-hidden="true"></span></span><div><b>Cinturón Blanco</b><span class="mu">Requisitos de ascenso</span></div><span class="chevron" aria-hidden="true">›</span></a>
+  ${ring(previousXP)}
   <div class="stats">
-    <div class="stat"><span class="gold" aria-hidden="true">◆</span><b class="num">${S.racha}</b><span class="mu">Racha</span></div>
-    <div class="stat"><span class="gold" aria-hidden="true">✦</span><b class="num">${f(S.xp)}</b><span class="mu">XP total</span></div>
-    <div class="stat"><span class="green" aria-hidden="true">✓</span><b class="num">${S.cum}/30</b><span class="mu">Consistencia</span></div>
+    <div class="stat"><img src="${statArt('Racha')}" alt=""><b class="num">${S.racha}</b><span class="mu">Racha</span></div>
+    <div class="stat"><img src="${statArt('XP')}" alt=""><b class="num">${f(S.xp)}</b><span class="mu">XP total</span></div>
+    <div class="stat"><img src="${statArt('Consistencia')}" alt=""><b class="num">${S.cum}/30</b><span class="mu">Consistencia</span></div>
   </div>
 </section>
 ${missions()}
-<section class="card xp-path">
+<section class="card emphasis sensei" aria-labelledby="sensei-title">
+  <img src="${catalog}/RetratoSensei.imageset/Sensei.jpg" alt="">
+  <h2 id="sensei-title">Sensei</h2>
+  ${S.hoy < 100
+    ? `<b>Te faltan ${100 - S.hoy} XP para cumplir hoy</b><p>Combina una tarea con evidencia y una sesión cronometrada.</p>`
+    : `<b>Día cumplido</b><p>Llevas ${f(S.hoy)} XP. Lo que sumes ahora acelera tu cinturón.</p>`}
+</section>
+<section class="card xp-path" id="requisitos">
 <h2 style="font-size:16px">Camino a Cinturón Blanco · 1 grado</h2>
 <div class="req"><div class="row"><span>Experiencia</span><span class="sp"></span><span class="mu">${f(S.xp)} / 8.760</span></div>${bar(S.xp/8760,'linear-gradient(90deg,#945c29,#ffe8b3)')}</div>
 <div class="req"><div class="row"><span>Tiempo en el camino</span><span class="sp"></span><span class="mu">12 / 73 días</span></div>${bar(12/73,'linear-gradient(90deg,#4d7dfa,#7ab6ff)')}</div>
@@ -237,7 +312,7 @@ sesion(){if(S.ses)return `<div class="h1" style="margin-bottom:16px">Sesión en 
 return `<div class="h1" style="margin-bottom:16px">Sesión en vivo</div><div class="card"><div class="mu" style="margin-bottom:10px">Actividad</div><div class="cats">${CT.map((c,i)=>`<button class="${S.cat==i?'on':''}" onclick="S.cat=${i};render()">${c[0]}</button>`).join('')}</div><div class="row" style="margin:18px 0 6px"><span>Valor</span><span class="sp"></span><b class="gold">${CT[S.cat][1]} XP por hora</b></div><div class="row" style="margin-bottom:18px"><span>Lugar requerido</span><span class="sp"></span><span class="pill">📍 ${CT[S.cat][2]}</span></div><button class="btn g w" onclick="start()">▶ Iniciar sesión</button></div><div class="mu" style="padding:0 6px">Solo cuenta el tiempo medido desde que inicias hasta que terminas. Anotar horas a mano vale el 25%.</div>`},
 perfil(){return `<div class="h1" style="margin-bottom:6px">Perfil</div><div class="lb">Tu perfil de disciplina</div><div class="card">${radar()}</div><div class="lb">Consistencia · 12 semanas</div><div class="card"><div class="heat">${heat()}</div><div class="mu" style="margin-top:12px;text-align:center">Cada cuadro es un día. Dorado = día cumplido.</div></div><div class="lb">XP por día · 14 días</div><div class="card"><div class="bars">${bars()}</div><div class="mu" style="margin-top:10px">La línea punteada es la meta de 100 XP.</div></div>`}};
 const TB=[['hoy','Hoy'],['tareas','Tareas'],['sesion','Sesión'],['perfil','Perfil']];
-function render(){document.getElementById('scr').innerHTML=V[S.tab]();document.getElementById('tabs').innerHTML=TB.map(t=>`<button class="${S.tab==t[0]?'on':''}" onclick="go('${t[0]}')" ${S.tab==t[0]?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[t[0]]}</svg>${t[1]}</button>`).join('')}
+function render(previousXP=S.hoy){document.getElementById('scr').innerHTML=V[S.tab](previousXP);document.getElementById('tabs').innerHTML=TB.map(t=>`<button class="${S.tab==t[0]?'on':''}" onclick="go('${t[0]}')" ${S.tab==t[0]?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[t[0]]}</svg>${t[1]}</button>`).join('')}
 render();
 </script>
 </body>

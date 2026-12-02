@@ -35,8 +35,6 @@ body{display:flex;justify-content:center;align-items:flex-start;padding:24px 0}
 .pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,.1);color:#c5cbd8;white-space:nowrap}
 .pill.g{background:rgba(93,214,160,.18);color:#8ff0c4}.pill.y{background:rgba(242,191,64,.18);color:#ffd98a}
 .timer{font-size:58px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-1px;margin:8px 0}
-.dot{width:9px;height:9px;border-radius:50%;background:#ff5a5a;animation:pu 1s ease-in-out infinite alternate}
-@keyframes pu{to{opacity:.2}}
 .cats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .cats button{font:inherit;font-size:12px;color:#fff;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:11px 0;cursor:pointer}
 .cats button.on{border-color:#f2bf40;background:rgba(242,191,64,.16);color:#ffd98a}
@@ -251,6 +249,39 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--luz);outline-offset
 .filter-empty .btn,.more-classes{min-height:44px}
 .filter-enter{animation:filter-enter .22s ease-out}
 @keyframes filter-enter{from{opacity:.52;transform:translateY(3px)}}
+.deadline-summary{display:flex;flex-wrap:wrap;gap:8px}
+.deadline-number{display:grid;gap:3px;min-width:100px;padding:7px 9px;background:#0a0908d9;
+  border:1px solid var(--borde);border-radius:10px}
+.deadline-number strong{font-size:23px;line-height:1.05}
+.deadline-number.late strong,.deadline-group.late h2,.deadline-status.late{color:#ffaaa0}
+.deadline-number.soon strong,.deadline-group.soon h2,.deadline-status.soon{color:var(--luz)}
+.deadline-group h2{font-size:13px;color:var(--tenue);margin:0 8px 6px}
+.deadline-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;padding:5px 0}
+.deadline-row+.deadline-row{border-top:1px solid var(--borde)}
+.deadline-row strong{display:block;font-size:14px;overflow-wrap:anywhere}
+.deadline-meta{display:flex;align-items:center;gap:3px 6px;flex-wrap:wrap;margin-top:3px}
+.deadline-status{display:inline-block;padding:2px 5px;border-radius:6px;background:#e8bf8017}
+.deadline-action{min-height:44px;padding:0 8px;border-radius:9px}
+.deadline-confirm{grid-column:1/-1}
+.deadline-confirm .btn{margin:5px 5px 0 0;min-height:44px}
+.time-card .rate{color:var(--tenue);font-size:13px}
+.time-live{background:linear-gradient(143deg,#2a2118,#12100e 61%);animation:time-in .26s ease-out}
+@keyframes time-in{from{opacity:.6;transform:translateY(4px)}}
+.time-indicator{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--jade);
+  box-shadow:0 0 6px var(--jade);animation:time-pulse 1.16s ease-in-out infinite alternate}
+@keyframes time-pulse{to{opacity:.38}}
+.time-instrument{display:flex;align-items:center;gap:12px;padding:12px 10px;margin:12px 0;background:#0a0908;
+  border:1px solid var(--borde);border-radius:13px}
+.time-instrument .timer{margin:0;font-size:clamp(28px,9vw,41px);line-height:1.05;color:var(--luz)}
+.time-instrument .mu{margin-top:5px}
+.time-dial{position:relative;width:52px;height:52px;flex:none;border:1px solid #95663d;border-radius:50%;
+  background:radial-gradient(circle,#2c2216,#17120d 69%)}
+.time-dial::after{content:"";width:4px;height:4px;position:absolute;left:50%;top:50%;
+  transform:translate(-50%,-50%);background:var(--champan);border-radius:50%}
+.time-tick,.time-needle{position:absolute;left:calc(50% - 1px);top:50%;width:2px;transform-origin:50% 0}
+.time-tick{height:23px;transform:rotate(var(--a));background:linear-gradient(transparent 79%,#d2a670 79%)}
+.time-needle{height:15px;background:var(--luz);animation:time-turn 12s steps(12) infinite}
+@keyframes time-turn{to{transform:rotate(1turn)}}
 @media(max-width:430px){.phone{height:100dvh}.tabs{height:calc(66px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}.scr{bottom:calc(66px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.xp-wave,.xp-reflection{display:none}}
 </style>
@@ -279,9 +310,9 @@ const statArt = name => `${catalog}/Estadistica${name}.imageset/Metal.png`;
 const html = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const CT=[['Deporte',40,'Academia'],['Estudio',35,'Casa'],['Familia',30,'Parque'],['Hogar',25,'Casa']];
 const plantillasDemo=[
-  {id:'f29',nombre:'F29: IVA, PPM y retenciones',detalle:'Día 20 · todos los meses'},
-  {id:'previred',nombre:'Cotizaciones previsionales (Previred)',detalle:'Día 13 · todos los meses'},
-  {id:'permiso',nombre:'Permiso de circulación y SOAP',detalle:'Día 31 · marzo'}
+  {id:'f29',nombre:'F29: IVA, PPM y retenciones',dias:-2,detalle:'Día 20 · todos los meses'},
+  {id:'previred',nombre:'Cotizaciones previsionales (Previred)',dias:3,detalle:'Día 13 · todos los meses'},
+  {id:'permiso',nombre:'Permiso de circulación y SOAP',dias:47,detalle:'Día 31 · marzo'}
 ];
 const S={tab:'hoy',xp:1310,hoy:35,racha:2,cum:7,open:-1,foto:0,gps:0,err:'',cat:0,ses:null,
  t:[{n:'Entrenar jiu jitsu',area:'Salud',x:50,lug:'Academia de jiu jitsu',plan:1,d:0},{n:'Ordenar la bodega',area:'Hogar',x:25,lug:'',plan:1,d:0},{n:'Revisar gastos del mes',area:'Finanzas',x:25,lug:'',plan:1,d:0},{n:'Lavar el auto',area:'Hogar',x:25,lug:'',plan:0,d:0}],
@@ -530,6 +561,32 @@ function recuperarPlazoDemo(id){
   S.quitados=S.quitados.filter(p=>p.id!==id);
   render();
 }
+const gruposPlazos=[
+  {id:'late',nombre:'Atrasados',incluye:p=>p.dias<0},
+  {id:'soon',nombre:'Próximos 7 días',incluye:p=>p.dias!=null&&p.dias>=0&&p.dias<=7},
+  {id:'later',nombre:'Más adelante',incluye:p=>p.dias>7},
+  {id:'undated',nombre:'Sin fecha pendiente',incluye:p=>p.dias==null}
+];
+function limitePlazo(plazo) {
+  if(plazo.dias==null) return 'Sin fecha';
+  if(plazo.dias<0) return 'Atrasado '+Math.abs(plazo.dias)+' d';
+  return plazo.dias===0?'Vence hoy':'En '+plazo.dias+' d';
+}
+function filaPlazoDemo(plazo,grupo){
+  return `<article class="deadline-row"><div>
+      <strong>${plazo.nombre}</strong><div class="deadline-meta mu">${plazo.detalle}
+        <span class="deadline-status ${grupo.id}">${limitePlazo(plazo)}</span></div>
+    </div>
+    ${S.porQuitar===plazo.id?`<div class="deadline-confirm"><p class="mu">Puedes recuperarlo después con su historial.</p>
+      <button class="btn r deadline-action" onclick="quitarPlazoDemo()">Quitar y conservar copia</button>
+      <button class="btn deadline-action" onclick="S.porQuitar='';render()">Cancelar</button></div>`:
+      `<button class="btn deadline-action" onclick="S.porQuitar='${plazo.id}';render()">Quitar</button>`}
+    </article>`;
+}
+function esferaDemo(){
+  return `<span class="time-dial" aria-hidden="true">${Array.from({length:12},(_,i)=>
+    `<i class="time-tick" style="--a:${i*30}deg"></i>`).join('')}<i class="time-needle"></i></span>`;
+}
 const V={
 hoy(previousXP){return `<section class="hero" aria-label="Hoy">
   <img class="scene-front" src="${catalog}/SakuraPrimerPlano.imageset/Sakura.png" alt="">
@@ -619,8 +676,10 @@ plazos(){
   const titulo=S.panelPlazos==='plantillas'?'Plantillas de Chile':'Recuperar vencimientos';
   const opciones=S.panelPlazos==='plantillas'
     ? plantillasDemo.filter(p=>!S.plazos.some(activo=>activo.id===p.id)) : S.quitados;
+  const grupos=gruposPlazos.map(grupo=>({...grupo,plazos:S.plazos.filter(grupo.incluye)}));
   return `${backToToday()}
-    <h1 class="h1" style="margin-bottom:12px">Vencimientos</h1>
+    ${portada('Plazos','Vencimientos',`<div class="deadline-summary">${grupos.slice(0,2).map(grupo=>`
+      <div class="deadline-number ${grupo.id}"><strong class="num">${grupo.plazos.length}</strong><span class="mu">${grupo.nombre}</span></div>`).join('')}</div>`)}
     <div class="module-nav">
       <button class="btn" onclick="S.panelPlazos='plantillas';render()">Agregar desde plantillas</button>
       <button class="btn" onclick="S.panelPlazos='recuperar';render()">Recuperar vencimientos</button>
@@ -632,15 +691,11 @@ plazos(){
         <button class="btn" onclick="recuperarPlazoDemo('${p.id}')">${S.panelPlazos==='plantillas'?'Agregar':'Recuperar'}</button>
       </article>`).join(''):'<p class="mu">Sin vencimientos disponibles en esta vista de prueba.</p>'}
     </section>`:''}
-    <section class="card module-card"><h2>Activos</h2>
-      ${S.plazos.length?S.plazos.map(p=>`<article class="log-entry">
-        <strong>${p.nombre}</strong><p class="mu">${p.detalle}</p>
-        ${S.porQuitar===p.id?`<p class="mu">Puedes recuperarlo después con su historial.</p>
-          <button class="btn r" onclick="quitarPlazoDemo()">Quitar y conservar copia</button>
-          <button class="btn" onclick="S.porQuitar='';render()">Cancelar</button>`:
-          `<button class="btn" onclick="S.porQuitar='${p.id}';render()">Quitar</button>`}
-      </article>`).join(''):'<p class="mu">Sin vencimientos activos.</p>'}
-    </section>
+    <div aria-label="Vencimientos activos">
+      ${S.plazos.length?grupos.filter(grupo=>grupo.plazos.length).map(grupo=>`<section class="deadline-group ${grupo.id}">
+        <h2>${grupo.nombre}</h2><div class="card">${grupo.plazos.map(plazo=>filaPlazoDemo(plazo,grupo)).join('')}</div>
+      </section>`).join(''):'<p class="card mu">Sin vencimientos activos.</p>'}
+    </div>
     <p class="mu">Vista de prueba. La app de iPhone también busca en tus respaldos.</p>`;
 },
 logros(){
@@ -664,8 +719,30 @@ logros(){
       <button class="btn g" style="margin-top:9px" onclick="S.reto=true;render()">Probar reto de reflexión</button>`}</section>
     <div class="lb">Medallas</div><div class="medal-grid">${list.map(item=>medal(...item)).join('')}</div>`;
 },
-sesion(){if(S.ses)return `<div class="h1" style="margin-bottom:16px">Sesión en vivo</div><div class="card" style="padding:28px 18px"><div class="row"><span class="dot"></span><b>${CT[S.cat][0]}</b><span class="sp"></span><span class="mu">${CT[S.cat][1]} XP por hora</span></div><div class="timer" id="tm">${dur(S.ses.m)}</div><div class="gold num" id="tx" style="text-align:center;font-size:20px;margin-bottom:18px">+${Math.round(CT[S.cat][1]*S.ses.m/60)} XP</div><div style="text-align:center;margin-bottom:18px"><span class="pill g">📍 Ubicación verificada al inicio</span></div><button class="btn r w" onclick="stop()">Terminar y verificar salida</button></div><div class="mu" style="padding:0 6px">En esta simulación 1 segundo equivale a 5 minutos. En la app corre en tiempo real.</div>`;
-return `<div class="h1" style="margin-bottom:16px">Sesión en vivo</div><div class="card"><div class="mu" style="margin-bottom:10px">Actividad</div><div class="cats">${CT.map((c,i)=>`<button class="${S.cat==i?'on':''}" onclick="S.cat=${i};render()">${c[0]}</button>`).join('')}</div><div class="row" style="margin:18px 0 6px"><span>Valor</span><span class="sp"></span><b class="gold">${CT[S.cat][1]} XP por hora</b></div><div class="row" style="margin-bottom:18px"><span>Lugar requerido</span><span class="sp"></span><span class="pill">📍 ${CT[S.cat][2]}</span></div><button class="btn g w" onclick="start()">▶ Iniciar sesión</button></div><div class="mu" style="padding:0 6px">Solo cuenta el tiempo medido desde que inicias hasta que terminas. Anotar horas a mano vale el 25%.</div>`},
+sesion(){
+  const [actividad,xpHora,lugar]=CT[S.cat];
+  const imagen=portada('Tiempo','Tiempo',`<p class="mu">${S.ses?'Tu sesión está en curso':'Cronómetro de sesión'}</p>`);
+  if(S.ses) return `${imagen}
+    <section class="card emphasis time-card time-live">
+      <div class="row"><span class="time-indicator" aria-hidden="true"></span><strong class="green">En curso</strong>
+        <span class="sp"></span><b>${actividad}</b></div>
+      <div class="time-instrument">${esferaDemo()}<div>
+        <div class="timer" id="tm">${dur(S.ses.m)}</div>
+        <p class="mu">${xpHora} XP por hora · <strong class="gold" id="tx">+${Math.round(xpHora*S.ses.m/60)} XP</strong></p>
+      </div></div>
+      <p class="mu" style="margin-bottom:12px">Ubicación verificada al inicio</p>
+      <button class="btn r w" onclick="stop()">Terminar y verificar salida</button>
+    </section>
+    <p class="mu">En esta simulación 1 segundo equivale a 5 minutos. En la app corre en tiempo real.</p>`;
+  return `${imagen}
+    <section class="card module-card time-card"><h2>Sesión en vivo</h2>
+      <p class="mu" style="margin-bottom:9px">Actividad</p>
+      <div class="cats">${CT.map(([nombre],i)=>`<button class="${S.cat===i?'on':''}" aria-pressed="${S.cat===i}" onclick="S.cat=${i};render()">${nombre}</button>`).join('')}</div>
+      <div class="row" style="margin:14px 0 10px"><span class="rate">${lugar}</span><span class="sp"></span><b class="gold">${xpHora} XP por hora</b></div>
+      <button class="btn g w" onclick="start()">▶ Iniciar sesión</button>
+    </section>
+    <p class="mu">Solo cuenta el tiempo medido desde que inicias hasta que terminas. Anotar horas a mano vale el 25%.</p>`;
+},
 perfil(){
   return `${portada('Perfil','Mi perfil',`<div class="profile-rank"><img src="${beltWhite}" alt=""><strong>Cinturón Blanco</strong></div>`)}
     <div class="stats">${stat(12,'Día en el camino')}${stat(f(S.xp),'XP total','XP')}${stat(S.racha,'Racha','Racha')}</div>

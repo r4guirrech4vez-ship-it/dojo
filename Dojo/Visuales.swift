@@ -390,6 +390,7 @@ struct GraficoXP: View {
 
 struct TarjetaSesion: View {
     @Environment(\.modelContext) private var context
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @AppStorage("sesionInicio") private var sesionInicio: Double = 0
     @AppStorage("sesionCategoria") private var sesionCategoria: String = CategoriaTiempo.deporte.rawValue
     @AppStorage("sesionLat") private var sesionLat: Double = 999
@@ -397,7 +398,6 @@ struct TarjetaSesion: View {
     @AppStorage("sesionLugar") private var sesionLugar: String = ""
     @Query private var lugares: [Lugar]
 
-    @State private var pulso = false
     @State private var terminando = false
     @State private var buscandoInicio = false
 
@@ -410,24 +410,30 @@ struct TarjetaSesion: View {
     private var activa: Bool { sesionInicio > 0 }
 
     var body: some View {
-        Tarjeta {
+        Tarjeta(destacada: activa) {
             if activa {
-                enCurso
+                enCurso.transition(transicion)
             } else {
-                inicio
+                inicio.transition(transicion)
             }
         }
+        .animation(reducirMovimiento ? nil : .smooth(duration: 0.27), value: activa)
+    }
+
+    private var transicion: AnyTransition {
+        reducirMovimiento ? .identity : .opacity
     }
 
     private var inicio: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label("Sesión en vivo", systemImage: "stopwatch.fill")
+                Label("Sesión en vivo", systemImage: "stopwatch")
                     .font(.headline)
+                    .foregroundStyle(Tema.luzOro)
                 Spacer()
                 Text("XP completa · con GPS")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Tema.jade)
             }
             HStack(spacing: 10) {
                 Menu {
@@ -445,47 +451,56 @@ struct TarjetaSesion: View {
                         Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(Tema.tenue)
                     }
                     .padding(.horizontal, 14)
-                    .padding(.vertical, 11)
-                    .background(Color.white.opacity(0.08), in: Capsule())
+                    .frame(minHeight: 44)
+                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
                 }
                 Spacer()
                 Button(action: iniciar) {
                     Label("Iniciar", systemImage: "play.fill")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 11)
-                        .background(Tema.dorado, in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(BotonPrincipalDojo())
             }
         }
     }
 
     private var enCurso: some View {
-        VStack(spacing: 10) {
+        let inicio = Date(timeIntervalSince1970: sesionInicio)
+        return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                Circle()
-                    .fill(Color.red)
-                    .frame(width: 9, height: 9)
-                    .opacity(pulso ? 0.25 : 1)
-                    .onAppear {
-                        withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
-                            pulso = true
-                        }
-                    }
+                IndicadorSesion()
+                Text("En curso").font(.footnote.weight(.semibold)).foregroundStyle(Tema.jade)
+                Spacer(minLength: 4)
                 Label(categoria.nombre, systemImage: categoria.icono)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(categoria.color)
-                Spacer()
-                Text("\(categoria.xpPorHora) XP/h").font(.caption).foregroundStyle(Tema.tenue)
             }
+
+            HStack(spacing: 11) {
+                EsferaSesion(inicio: inicio)
+                    .frame(width: 52, height: 52)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(inicio, style: .timer)
+                        .font(.system(.largeTitle, design: .monospaced).weight(.bold))
+                        .monospacedDigit()
+                        .foregroundStyle(Tema.luzOro)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.60)
+                    Text("\(categoria.xpPorHora) XP/h")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Tema.tenue)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(10)
+            .background(Tema.fondo.opacity(0.7), in: RoundedRectangle(cornerRadius: 13))
+            .overlay { RoundedRectangle(cornerRadius: 13).strokeBorder(Tema.dorado.opacity(0.19)) }
+
             HStack(spacing: 6) {
                 if buscandoInicio {
                     ProgressView().controlSize(.mini)
                     Text("Buscando ubicación de inicio…")
                 } else if tieneGPSInicio {
-                    Image(systemName: "location.fill").foregroundStyle(.green)
+                    Image(systemName: "location.fill").foregroundStyle(Tema.jade)
                     Text(sesionLugar.isEmpty ? "Inicio registrado con GPS" : "Inicio en \(sesionLugar)")
                 } else {
                     Image(systemName: "location.slash.fill").foregroundStyle(.orange)
@@ -494,27 +509,21 @@ struct TarjetaSesion: View {
             }
             .font(.caption)
             .foregroundStyle(Tema.tenue)
-            Text(Date(timeIntervalSince1970: sesionInicio), style: .timer)
-                .font(.system(size: 52, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .frame(maxWidth: .infinity)
+
             HStack(spacing: 10) {
-                Button("Descartar") {
-                    Sesion.descartar()
-                    pulso = false
-                }
-                .font(.subheadline)
-                .foregroundStyle(Tema.tenue)
-                Spacer()
+                Button("Descartar") { Sesion.descartar() }
+                    .buttonStyle(PresionDojo())
+                    .font(.subheadline)
+                    .foregroundStyle(Tema.tenue)
+                    .frame(minHeight: 44)
+                Spacer(minLength: 0)
                 Button(action: terminar) {
                     Label(terminando ? "Guardando…" : "Terminar", systemImage: "stop.fill")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 11)
-                        .background(Color.red.opacity(0.85), in: Capsule())
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minHeight: 36)
                 }
-                .buttonStyle(.plain)
+                .tint(.red)
+                .buttonStyle(.borderedProminent)
                 .disabled(terminando)
             }
         }
@@ -539,7 +548,6 @@ struct TarjetaSesion: View {
             let fin = await Ubicador.shared.ubicacionActual()
             Sesion.terminar(latFin: fin?.coordinate.latitude, lonFin: fin?.coordinate.longitude,
                             lugarFin: fin.map { Lugares.nombre(para: $0, en: lugares) } ?? "", en: context)
-            pulso = false
             terminando = false
         }
     }

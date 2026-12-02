@@ -23,7 +23,18 @@ struct TiempoView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 14) {
+                LazyVStack(spacing: Tema.separacion) {
+                    PortadaModulo(imagen: "ModuloTiempo") {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Tiempo registrado hoy")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(Tema.luzOro)
+                            Text(Formato.duracion(minutosHoy))
+                                .font(.largeTitle.weight(.bold).monospacedDigit())
+                                .cifraAnimada(minutosHoy)
+                            Text("de 24 horas").font(.caption).foregroundStyle(Tema.tenue)
+                        }
+                    }
                     TarjetaSesion()
                     resumen
 
@@ -34,8 +45,9 @@ struct TiempoView: View {
                                 .font(.subheadline)
                                 .foregroundStyle(Tema.tenue)
                         } else {
-                            VStack(spacing: 12) {
+                            VStack(spacing: 8) {
                                 ForEach(deHoy) { registro in
+                                    if registro.id != deHoy.first?.id { Divider().overlay(Tema.borde) }
                                     FilaRegistro(registro: registro) {
                                         motivo = ""
                                         registroAAnular = registro
@@ -47,8 +59,11 @@ struct TiempoView: View {
                 }
                 .padding(16)
             }
-            .background(FondoAnimado())
+            .background(Tema.fondo.ignoresSafeArea())
             .navigationTitle("Tiempo")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Tema.grafito, for: .tabBar)
+            .toolbarBackground(.visible, for: .tabBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     NavigationLink {
@@ -91,13 +106,7 @@ struct TiempoView: View {
     private var resumen: some View {
         Tarjeta {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Text("Tu día").font(.headline)
-                    Spacer()
-                    Text("\(Formato.duracion(minutosHoy)) de 24 h")
-                        .font(.footnote.monospacedDigit())
-                        .foregroundStyle(Tema.tenue)
-                }
+                Text("Distribución del día").font(.headline)
                 BarraProgreso(valor: Double(minutosHoy) / 1440.0,
                               color: minutosHoy >= 1440 ? .green : Tema.dorado)
                 Text(textoCierre)
@@ -186,9 +195,13 @@ struct FilaRegistro: View {
             }
             if !registro.anulada {
                 Button(action: alAnular) {
-                    Image(systemName: "arrow.uturn.backward.circle").font(.footnote).foregroundStyle(Tema.tenue)
+                    Image(systemName: "arrow.uturn.backward.circle")
+                        .font(.footnote).foregroundStyle(Tema.tenue)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Anular registro")
             }
         }
     }

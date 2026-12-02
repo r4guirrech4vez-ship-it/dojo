@@ -233,3 +233,69 @@ struct PortadaModulo<Contenido: View>: View {
             .shadow(color: .black.opacity(0.47), radius: 12, y: 6)
     }
 }
+
+struct IndicadorSesion: View {
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+    @Environment(\.scenePhase) private var fase
+
+    private var punto: some View {
+        Circle()
+            .fill(Tema.jade)
+            .frame(width: 7, height: 7)
+            .shadow(color: Tema.jade.opacity(0.72), radius: 4)
+    }
+
+    var body: some View {
+        Group {
+            if reducirMovimiento || fase != .active {
+                punto
+            } else {
+                punto.phaseAnimator([true, false]) { vista, encendido in
+                    vista.opacity(encendido ? 1 : 0.40)
+                } animation: { _ in
+                    .easeInOut(duration: 1.15)
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+struct EsferaSesion: View {
+    let inicio: Date
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+    @Environment(\.scenePhase) private var fase
+
+    var body: some View {
+        Group {
+            if reducirMovimiento || fase != .active {
+                esfera(segundos: 0)
+            } else {
+                TimelineView(.periodic(from: inicio, by: 1)) { contexto in
+                    esfera(segundos: max(0, contexto.date.timeIntervalSince(inicio)))
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func esfera(segundos: Double) -> some View {
+        ZStack {
+            Circle().fill(Tema.grafito)
+            Circle().strokeBorder(Tema.bronce.opacity(0.8), lineWidth: 1.2)
+            ForEach(0..<12) { indice in
+                Capsule()
+                    .fill(Tema.dorado.opacity(indice.isMultiple(of: 3) ? 0.86 : 0.34))
+                    .frame(width: 1.3, height: 4)
+                    .offset(y: -19)
+                    .rotationEffect(.degrees(Double(indice * 30)))
+            }
+            Capsule().fill(Tema.luzOro)
+                .frame(width: 1.6, height: 15)
+                .offset(y: -6)
+                .rotationEffect(.degrees(floor(segundos) * 6))
+                .animation(.easeOut(duration: 0.15), value: floor(segundos))
+            Circle().fill(Tema.dorado).frame(width: 4, height: 4)
+        }
+    }
+}

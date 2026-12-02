@@ -78,3 +78,13 @@ En Chromium, las filas de muestra con fecha y título corto pasaron de 134 a 73 
 - Las filas muestran su fecha pendiente o indican que hay que revisar la configuración. El calendario recurrente, el historial y los premios siguen usando sus reglas existentes.
 - **Hoy** anima un reflejo sobre el borde del anillo mientras la vista está activa, incluso si no cambia el XP. El arco continúa indicando el progreso real y mantiene su celebración al llegar a la meta. El reflejo se desactiva con Reducir movimiento.
 - Chromium verificó la confirmación, el estado vacío al quitar todos los vencimientos de prueba, la recuperación, el alta desde plantillas y el movimiento del reflejo. En la simulación, la recuperación usa registros de prueba en memoria. La búsqueda en copias reales corresponde a iPhone.
+
+## Tiempo y Vencimientos
+
+- **Tiempo** tiene una portada con las horas registradas hoy. La sesión activa incluye una esfera de segundos, un indicador pulsante y un reloj digital junto a la tasa de XP. Al iniciar o terminar, la tarjeta cambia con un fundido breve. Reducir movimiento deja la esfera y el indicador fijos mientras el tiempo transcurrido sigue actualizándose.
+- **Vencimientos** muestra el número de atrasados y de próximos siete días según la categoría visible. Agrupa el listado en atrasados, próximos siete días, más adelante y sin fecha. Las filas conservan el vencimiento, el monto, la edición, la acción de marcar y el acceso a plantillas y recuperación.
+- Las dos escenas son JPEG de 960 × 540 y suman unos 120 KiB. La simulación muestra las portadas, los movimientos y los flujos con datos de prueba.
+
+![Tiempo y Vencimientos antes y después en la simulación](tiempo-y-vencimientos-antes-despues.jpg)
+
+La comparación muestra el antes a la izquierda y el después a la derecha. Chromium verificó la animación, Reducir movimiento, el mínimo de sesión, la XP, los grupos de vencimientos, la recuperación, las plantillas y cinco anchos de pantalla.

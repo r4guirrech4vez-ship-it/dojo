@@ -705,43 +705,101 @@ struct GraficoAnimo: View {
 
 // MARK: - Vencimientos (calendario tributario, auto y hogar)
 
+private enum GrupoPlazo: String, CaseIterable {
+    case atrasados = "Atrasados"
+    case cercanos = "Próximos 7 días"
+    case despues = "Más adelante"
+    case sinFecha = "Sin fecha pendiente"
+
+    init(dias: Int?) {
+        guard let dias else { self = .sinFecha; return }
+        if dias < 0 { self = .atrasados }
+        else if dias <= 7 { self = .cercanos }
+        else { self = .despues }
+    }
+
+    var color: Color {
+        switch self {
+        case .atrasados: return Color(red: 1, green: 0.57, blue: 0.52)
+        case .cercanos: return Tema.luzOro
+        case .despues, .sinFecha: return Tema.tenue
+        }
+    }
+}
+
 struct FilaPlazo: View {
     let plazo: Plazo
     let alCumplir: () -> Void
 
     var body: some View {
         let dias = plazo.diasQueFaltan
-        HStack(spacing: 12) {
-            Image(systemName: plazo.categoria.icono).foregroundStyle(plazo.categoria.color).frame(width: 26)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(plazo.nombre).font(.subheadline).foregroundStyle(.white).lineLimit(2)
-                if let f = plazo.proximo {
-                    Text(f.formatted(.dateTime.weekday(.abbreviated).day().month()) + (plazo.monto > 0 ? " · $\(Formato.numero(plazo.monto))" : ""))
-                        .font(.caption).foregroundStyle(Tema.tenue)
+        HStack(spacing: 9) {
+            Image(systemName: plazo.categoria.icono)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(plazo.categoria.color)
+                .frame(width: 33, height: 33)
+                .background(plazo.categoria.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
+                .accessibilityLabel(plazo.categoria.nombre)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(plazo.nombre)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                if let fecha = plazo.proximo, let dias {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 6) {
+                            detalle(fecha)
+                            estado(dias)
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                        VStack(alignment: .leading, spacing: 3) {
+                            detalle(fecha)
+                            estado(dias)
+                        }
+                    }
                 } else {
                     Text("Sin fecha pendiente · toca para revisar")
                         .font(.caption).foregroundStyle(Tema.tenue)
                 }
             }
-            Spacer()
-            if let dias {
-                Text(dias < 0 ? "Atrasado \(-dias) d" : (dias == 0 ? "Hoy" : "\(dias) d"))
-                    .font(.caption.weight(.bold).monospacedDigit())
-                    .foregroundStyle(dias < 0 ? Color.red : (dias <= 3 ? Color.orange : Tema.tenue))
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if dias != nil {
                 Button(action: alCumplir) {
-                    Image(systemName: "checkmark.circle").font(.title3).foregroundStyle(Tema.jade)
+                    Image(systemName: "checkmark.circle")
+                        .font(.title3.weight(.medium))
+                        .foregroundStyle(Tema.jade)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PresionDojo())
                 .accessibilityLabel("Marcar \(plazo.nombre) como listo")
             }
         }
+    }
+
+    private func detalle(_ fecha: Date) -> some View {
+        Text(fecha.formatted(.dateTime.day().month())
+             + (plazo.monto > 0 ? " · $\(Formato.numero(plazo.monto))" : ""))
+            .font(.caption).foregroundStyle(Tema.tenue)
+    }
+
+    private func estado(_ dias: Int) -> some View {
+        let grupo = GrupoPlazo(dias: dias)
+        return Text(dias < 0 ? "Atrasado \(-dias) d" : (dias == 0 ? "Vence hoy" : "En \(dias) d"))
+            .font(.caption2.weight(.semibold).monospacedDigit())
+            .cifraAnimada(dias)
+            .foregroundStyle(grupo.color)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(grupo.color.opacity(0.10), in: Capsule())
     }
 }
 
 struct PlazosView: View {
     @Environment(\.modelContext) private var context
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @ObservedObject private var m = Modulos.shared
     @State private var filtro: CategoriaPlazo?
     @State private var plantillas = false
@@ -755,7 +813,19 @@ struct PlazosView: View {
     }
 
     var body: some View {
+        let grupos = Dictionary(grouping: lista) { GrupoPlazo(dias: $0.diasQueFaltan) }
+        let ordenVisible = GrupoPlazo.allCases.map { (grupos[$0] ?? []).map(\.id) }
         List {
+            PortadaModulo(imagen: "ModuloPlazos") {
+                HStack(alignment: .top, spacing: 12) {
+                    cifra(grupos[.atrasados]?.count ?? 0, grupo: .atrasados)
+                    cifra(grupos[.cercanos]?.count ?? 0, grupo: .cercanos)
+                }
+            }
+            .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 3, trailing: 0))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+
             Section {
                 Picker("Filtro", selection: $filtro) {
                     Text("Todos").tag(CategoriaPlazo?.none)
@@ -777,26 +847,29 @@ struct PlazosView: View {
                     }
                 }
             }
-            ForEach(lista) { p in
-                FilaPlazo(plazo: p) { m.cumplir(p, en: context) }
-                    .contentShape(Rectangle())
-                    .onTapGesture { editando = p }
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        Button("Quitar", role: .destructive) { porQuitar = p }
+            ForEach(GrupoPlazo.allCases, id: \.self) { grupo in
+                if let plazos = grupos[grupo] {
+                    Section {
+                        ForEach(plazos) { plazo in
+                            fila(plazo)
+                        }
+                    } header: {
+                        Text(grupo.rawValue).foregroundStyle(grupo.color)
                     }
-                    .contextMenu {
-                        Button("Editar") { editando = p }
-                        Button("Quitar", role: .destructive) { porQuitar = p }
-                    }
+                    .listRowBackground(Tema.grafito)
+                }
             }
             Section {
                 Text("✓ marca listo el vencimiento más antiguo pendiente: +15 XP a tiempo, +3 atrasado. Las fechas son de referencia: si cae en día inhábil, rige el día hábil siguiente.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
+        .animation(reducirMovimiento ? nil : .smooth(duration: 0.23), value: ordenVisible)
+        .listSectionSpacing(13)
         .scrollContentBackground(.hidden)
         .background(Tema.fondo.ignoresSafeArea())
         .navigationTitle("Vencimientos")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
@@ -819,6 +892,34 @@ struct PlazosView: View {
         .sheet(isPresented: $plantillas) { PlantillasPlazoView() }
         .sheet(item: $editando) { p in EditarPlazoView(plazo: p) }
     }
+
+    private func cifra(_ cantidad: Int, grupo: GrupoPlazo) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("\(cantidad)")
+                .font(.title.weight(.bold).monospacedDigit())
+                .foregroundStyle(cantidad > 0 ? grupo.color : .white)
+                .cifraAnimada(cantidad)
+            Text(grupo.rawValue).font(.caption.weight(.medium)).foregroundStyle(Tema.tenue)
+        }
+        .padding(9)
+        .background(Tema.fondo.opacity(0.78), in: RoundedRectangle(cornerRadius: 11))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func fila(_ plazo: Plazo) -> some View {
+        FilaPlazo(plazo: plazo) { m.cumplir(plazo, en: context) }
+            .contentShape(Rectangle())
+            .onTapGesture { editando = plazo }
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                Button("Quitar", role: .destructive) { porQuitar = plazo }
+            }
+            .contextMenu {
+                Button("Editar") { editando = plazo }
+                Button("Quitar", role: .destructive) { porQuitar = plazo }
+            }
+            .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 9))
+    }
+
 }
 
 struct RecuperarPlazosView: View {

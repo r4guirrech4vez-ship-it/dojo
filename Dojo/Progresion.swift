@@ -116,8 +116,9 @@ final class ContadorCamara: NSObject, ObservableObject, AVCaptureVideoDataOutput
         }
         func angulo(_ a: CGPoint, _ b: CGPoint, _ c: CGPoint) -> Double {
             let v1 = CGVector(dx: a.x - b.x, dy: a.y - b.y), v2 = CGVector(dx: c.x - b.x, dy: c.y - b.y)
-            let cos = (v1.dx * v2.dx + v1.dy * v2.dy) / max(0.001, hypot(v1.dx, v1.dy) * hypot(v2.dx, v2.dy))
-            return acos(max(-1, min(1, cos))) * 180 / .pi
+            let coseno = Double((v1.dx * v2.dx + v1.dy * v2.dy) / max(0.001, hypot(v1.dx, v1.dy) * hypot(v2.dx, v2.dy)))
+            let r: Double = Foundation.acos(Swift.max(-1.0, Swift.min(1.0, coseno)))
+            return r * 180 / Double.pi
         }
         var medida: Double?
         switch tipo {

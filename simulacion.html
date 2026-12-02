@@ -80,8 +80,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--luz);outline-offset
 .btn.g,.toast{background:linear-gradient(132deg,var(--luz),var(--champan) 62%,#ba803a)}
 .hero{position:relative;isolation:isolate;padding:5px 0 0}
 .hero::before{content:"";position:absolute;z-index:-1;inset:-56px -16px 0;
-  background:linear-gradient(to bottom,#0a0908b0,#0a09081c 30%,#0a09083b 65%,var(--obsidiana)),
-    url("Dojo/Assets.xcassets/DojoAtardecer.imageset/Escena.jpg") center bottom / cover no-repeat}
+  background:linear-gradient(to bottom,#0a0908a1,#0a090811 28%,#0a090848 64%,var(--obsidiana)),
+    url("Dojo/Assets.xcassets/PortadaHoyCinematica.imageset/Escena.jpg") center bottom / cover no-repeat}
 .scene-front,.scene-embers{position:absolute;z-index:-1;pointer-events:none}
 .scene-front{top:-55px;right:-16px;width:42%;height:150px;object-fit:contain;object-position:top right;opacity:.58}
 .scene-embers{inset:8% 0 13%}
@@ -101,7 +101,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--luz);outline-offset
 .avatar{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;
   background:#140f0cdc;border:1px solid var(--champan);color:var(--champan);cursor:pointer}
 .avatar svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7}
-.rank{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:0;color:inherit;text-decoration:none}
+.rank{display:flex;align-items:center;gap:10px;padding:7px 10px;margin-bottom:0;color:inherit;text-decoration:none}
 .rank:hover{border-color:var(--champan)}
 .rank .belt{position:relative;display:block;width:min(120px,35%);flex:none}
 .belt img{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 5px #0009) drop-shadow(0 0 8px #f1d6a943)}
@@ -112,15 +112,15 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--luz);outline-offset
 .rank span.mu{display:block;margin-top:3px;color:var(--luz)}
 .rank .chevron{margin-left:auto;color:var(--champan);font-size:20px}
 #requisitos{scroll-margin-top:16px}
-.xp{display:grid;justify-items:center;margin:23px 0 20px}
-.ringw{position:relative;isolation:isolate;width:clamp(164px,60vw,190px);aspect-ratio:1;border-radius:50%;
+.xp{display:grid;justify-items:center;margin:19px 0 17px}
+.ringw{position:relative;isolation:isolate;width:clamp(158px,53vw,172px);aspect-ratio:1;border-radius:50%;
   display:grid;place-items:center;background:radial-gradient(circle,#21170cf5,var(--obsidiana) 76%);
   border:1px solid #bc8345;
   box-shadow:0 0 0 14px #140e0950,0 0 34px #0a0908d9,0 0 22px #ffb15280,inset 0 0 15px #a0663445}
 .ringw::before,.ringw::after{content:"";position:absolute;pointer-events:none;border-radius:50%;inset:8px;border:1px solid #e8bf803d}
-.ringw::after{inset:-6px;border:3px solid transparent;border-top-color:#f8d09a97;
-  border-left-color:#bb855695;border-bottom-color:#6c432b86;border-right-color:#efc48856;
-  box-shadow:0 0 14px #ffad4e68,inset 0 0 4px #ffd27779}
+.ringw::after{inset:-5px;border-color:#b27e475e}
+.xp-metal{position:absolute;inset:-11%;width:122%;height:122%;pointer-events:none;opacity:var(--forge)}
+.xp-emblem{display:block;width:16px;height:16px;object-fit:contain;margin:0 auto 2px}
 .ringw svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform:rotate(-90deg)}
 .xp-reflection{position:absolute;inset:-12px;border-radius:50%;pointer-events:none;
   background:conic-gradient(from 5deg,transparent 0 16deg,#ffc3618c 34deg,#fff0bd 51deg,transparent 62deg);
@@ -128,7 +128,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--luz);outline-offset
   filter:drop-shadow(0 0 7px #f8ba6b);animation:xp-orbit 7s linear infinite}
 @keyframes xp-orbit{to{transform:rotate(1turn)}}
 .ringc{z-index:1;text-align:center}
-.ringc .num{font-size:65px;line-height:1.05;font-weight:780;color:var(--luz);text-shadow:0 1px 15px #ffbd5640}
+.ringc .num{font-size:58px;line-height:1.02;font-weight:770;color:var(--luz);text-shadow:0 1px 15px #ffbd5640}
 .ringw.gain .num{animation:xp-gain .55s ease-out}
 .ringw.gain circle[stroke-dashoffset]{animation:xp-arco .62s cubic-bezier(.2,.8,.3,1) both}
 .ring-tip{transform:rotate(var(--angle));transform-origin:105px 105px}
@@ -150,6 +150,13 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--luz);outline-offset
 .stat img{display:block;width:26px;height:26px;object-fit:contain;margin:auto;filter:drop-shadow(0 2px 5px #bc763985)}
 .stat+.stat{border-left:1px solid #e8bf8030}
 .stat b{display:block;font-size:20px;margin:1px 0 2px;overflow-wrap:anywhere}
+.hero .stats{margin-bottom:10px;padding:5px 4px;background:#0a0908b8;border-radius:12px}
+.hero .stat{display:grid;grid-template-columns:auto auto;gap:0 3px;justify-content:center;align-items:center}
+.hero .stat img{width:18px;height:18px;margin:0}
+.hero .stat b{font-size:16px}
+.hero .stat .mu{grid-column:1/-1;font-size:11px}
+.hero .rank{background:#0a0908cc}
+.hero .missions{margin-bottom:10px;background:linear-gradient(155deg,#21190fe8,#100b08f4)}
 .missions{padding:11px 13px}
 .missions-header{justify-content:space-between;gap:9px}
 .missions h2{font-size:16px;color:var(--luz)}
@@ -164,11 +171,12 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--luz);outline-offset
 .missions .task{padding:10px 2px}
 .missions .empty{padding:4px 0 8px}
 .xp-path{margin-top:14px}
-.sensei{position:relative;isolation:isolate;overflow:hidden;min-height:118px;padding:15px 14px 15px 98px;
+.sensei{position:relative;isolation:isolate;overflow:hidden;min-height:82px;padding:10px 12px 10px 79px;
   background:linear-gradient(125deg,#312119,#110f0c 75%)}
-.sensei img{position:absolute;z-index:-1;inset:0 auto 0 0;width:104px;height:100%;object-fit:cover;object-position:center 35%;
+.sensei img{position:absolute;z-index:-1;inset:0 auto 0 0;width:86px;height:100%;object-fit:cover;object-position:center 35%;
   mask-image:linear-gradient(90deg,#000 61%,transparent)}
-.sensei h2{font-size:19px;color:var(--luz);margin-bottom:5px}
+.sensei h2{font-size:13px;color:var(--champan);margin-bottom:3px}
+.sensei b{font-family:Georgia,serif;font-size:14px;color:var(--luz)}
 .sensei p{font-size:13px;color:var(--tenue);margin-top:4px;line-height:1.4}
 .tabs{box-shadow:inset 0 1px 0 #ffda8c34,0 -9px 22px #0005;background:linear-gradient(#201910,#0e0c0a)}
 .tabs button.on{background:radial-gradient(ellipse at 50% 8%,#bb793d3d,transparent 67%);font-weight:650}
@@ -227,6 +235,26 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--luz);outline-offset
 .coin img.coin-symbol{position:absolute;width:43%;height:43%;inset:auto}
 .coin.locked img{filter:grayscale(1) brightness(.62)}
 .coin svg{position:absolute;width:20px;height:20px;fill:none;stroke:var(--tenue);stroke-width:1.7}
+.showcase{position:relative;isolation:isolate;text-align:center;overflow:hidden;padding:13px 14px}
+.showcase::before{content:"";position:absolute;inset:0;z-index:-1;
+  background:radial-gradient(ellipse at 50% 37%,#82542755,transparent 71%),
+    linear-gradient(#0007,#120b06bc 58%,#0a0908),var(--scene) center / cover no-repeat}
+.showcase h1{font-size:22px;margin-bottom:8px}
+.showcase h2{font-size:21px;margin-bottom:3px;color:var(--luz)}
+.dragon-medal{position:relative;display:grid;place-items:center;width:137px;aspect-ratio:1;margin:0 auto 6px}
+.dragon-medal img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 15px #de8f4488)}
+.dragon-medal.locked img{filter:saturate(.2) brightness(.69)}
+.showcase .btn{min-height:43px;padding:8px 19px;margin:8px 0}
+.showcase .bar{width:130px;margin:5px auto 0}
+.medal-tile{width:100%;color:inherit;font:inherit;cursor:pointer}
+.medal-tile .medal-name{display:block;margin:5px 0 4px;font-size:13px;font-weight:700}
+.medal-tile .mu,.medal-tile .gold{display:block}
+.medal-dialog{inset:0;margin:auto;width:min(310px,calc(100% - 30px));border:1px solid var(--borde);border-radius:16px;
+  padding:20px;background:var(--superficie);color:inherit;text-align:center}
+.medal-dialog::backdrop{background:#080604b8}
+.medal-dialog .coin{width:106px}
+.medal-dialog h2{margin:7px 0 4px;color:var(--luz)}
+.medal-dialog p{margin:7px 0}
 .module-hero .coin{width:58px}
 .profile-rank{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--luz)}
 .profile-rank img{width:76px;height:auto}
@@ -292,6 +320,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--luz);outline-offset
   <div class="toast" id="toast"></div>
   <div class="scr" id="scr"></div>
   <nav class="tabs" id="tabs" aria-label="Navegación de la simulación"></nav>
+  <dialog class="medal-dialog" id="medal-dialog" aria-labelledby="medal-title"></dialog>
   <div class="cer" id="cer">
     <div class="gold t" style="letter-spacing:7px;font-size:12px;font-weight:800">ASCENSO</div>
     <img class="medallion t" src="Dojo/Assets.xcassets/MedallonChampan.imageset/Medallon.png" alt="">
@@ -351,7 +380,8 @@ function ring(previousXP) {
   const dash = `stroke-dasharray="${circumference}" stroke-dashoffset="${circumference * (1 - fraction)}"`;
   return `<div class="xp">
     <div class="ringw ${gains ? 'gain' : ''} ${celebrates ? 'celebrates' : ''}"
-      style="--dash-before:${circumference * (1 - before)};--angle-before:${before * 360}deg;--angle:${fraction * 360}deg">
+      style="--forge:${.30+fraction*.62};--dash-before:${circumference * (1 - before)};--angle-before:${before * 360}deg;--angle:${fraction * 360}deg">
+      <img class="xp-metal" src="${catalog}/AroXPCinematico.imageset/Aro.png" alt="">
       <svg viewBox="0 0 210 210" aria-hidden="true">
         <defs><linearGradient id="oro-anillo" x2="1" y2="1"><stop stop-color="#ffe8b3"/><stop offset=".47" stop-color="#ffb34e"/><stop offset="1" stop-color="#fff2c9"/></linearGradient></defs>
         <circle cx="105" cy="105" r="101" fill="none" stroke="#ba7e3f" stroke-opacity=".7" stroke-width="3"/>
@@ -370,7 +400,7 @@ function ring(previousXP) {
       <span class="xp-reflection" aria-hidden="true"></span>
       ${sparks}
       ${celebrates ? '<div class="xp-wave" aria-hidden="true"></div>' : ''}
-      <div class="ringc"><p>XP de hoy</p><div class="num">${f(S.hoy)}</div><p>Meta: 100 XP</p></div>
+      <div class="ringc"><img class="xp-emblem" src="${statArt('XP')}" alt=""><div class="num">${f(S.hoy)}</div><p>XP de hoy</p><p>Meta 100</p></div>
     </div>
     ${fraction === 1 ? '<p class="green result">✓ Día cumplido</p>' : ''}
   </div>`;
@@ -535,16 +565,28 @@ function ajustarMeta(cambio) {
   }
 }
 
-function medal(earned, asset, name, detail, progress='') {
-  return `<article class="card medal-tile ${earned?'emphasis':''}">
-    <span class="coin ${earned?'':'locked'}" aria-hidden="true">
+function coin(earned, asset) {
+  return `    <span class="coin ${earned?'':'locked'}" aria-hidden="true">
        <img src="${catalog}/MedallonChampan.imageset/Medallon.png" alt="">
        ${earned?`<img class="coin-symbol" src="${statArt(asset)}" alt="">`:
        `<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`}
     </span>
-    <h3>${name}</h3><p class="mu">${detail}</p>
-    ${earned?'<p class="green mu">Desbloqueada</p>':`<p class="gold">${progress}</p>`}
-  </article>`;
+  `;
+}
+function medal([earned,asset,name,detail,progress],index) {
+  return `<button class="card medal-tile ${earned?'emphasis':''}" type="button" onclick="detalleMedalla(${index})">
+    ${coin(earned,asset)}
+    <strong class="medal-name">${name}</strong><span class="mu">${detail}</span>
+    ${earned?'<span class="green mu">Desbloqueada</span>':`<span class="gold">${progress}</span>`}
+  </button>`;
+}
+function detalleMedalla(index) {
+  const [earned,asset,name,detail,progress]=logrosDemo()[index];
+  const modal=document.getElementById('medal-dialog');
+  modal.innerHTML=`${coin(earned,asset)}<h2 id="medal-title">${name}</h2><p class="mu">${detail}</p>
+    <p class="${earned?'green':'gold'}">${earned?'Desbloqueada':progress}</p>
+    <form method="dialog"><button class="btn g">Cerrar</button></form>`;
+  modal.showModal();
 }
 function quitarPlazoDemo(){
   const plazo=S.plazos.find(p=>p.id===S.porQuitar);
@@ -587,6 +629,18 @@ function esferaDemo(){
   return `<span class="time-dial" aria-hidden="true">${Array.from({length:12},(_,i)=>
     `<i class="time-tick" style="--a:${i*30}deg"></i>`).join('')}<i class="time-needle"></i></span>`;
 }
+function logrosDemo(){
+  const hechas=S.t.filter(t=>t.d===1).length;
+  const clases=S.clases.length;
+  return [
+    [hechas>=1,'Consistencia','Primer paso','Completa tu primera tarea',hechas+'/1'],
+    [S.racha>=7,'Racha','Constante','Racha de 7 días',S.racha+'/7'],
+    [S.xp>=1000,'XP','Mil','1.000 XP',f(S.xp)+'/1.000'],
+    [clases>=10,'Consistencia','Tatami','10 clases de Jiu Jitsu',clases+'/10'],
+    [S.xp>=5000,'XP','Cinco mil','5.000 XP',f(S.xp)+'/5.000'],
+    [S.racha>=30,'Racha','Imparable','Racha de 30 días',S.racha+'/30']
+  ];
+}
 const V={
 hoy(previousXP){return `<section class="hero" aria-label="Hoy">
   <img class="scene-front" src="${catalog}/SakuraPrimerPlano.imageset/Sakura.png" alt="">
@@ -596,20 +650,15 @@ hoy(previousXP){return `<section class="hero" aria-label="Hoy">
     <button class="avatar" aria-label="Mi perfil" onclick="go('perfil')"><svg viewBox="0 0 24 24" aria-hidden="true">${IC.perfil}</svg></button>
     <div><h1>Oss</h1><p>Día 12 en el camino</p></div>
   </header>
-  <a class="card emphasis rank" href="#requisitos"><span class="belt"><img src="${beltWhite}" alt=""><span class="belt-band" aria-hidden="true"></span></span><div><b>Cinturón Blanco</b><span class="mu">Requisitos de ascenso</span></div><span class="chevron" aria-hidden="true">›</span></a>
+  <a class="card emphasis rank" href="#requisitos" aria-label="Cinturón Blanco · Requisitos de ascenso"><span class="belt"><img src="${beltWhite}" alt=""><span class="belt-band" aria-hidden="true"></span></span><div><b>Cinturón Blanco</b><span class="mu">Siguiente: Cinturón Blanco · 1 grado</span></div><span class="chevron" aria-hidden="true">›</span></a>
   ${ring(previousXP)}
   <div class="stats">
     <div class="stat"><img src="${statArt('Racha')}" alt=""><b class="num">${S.racha}</b><span class="mu">Racha</span></div>
     <div class="stat"><img src="${statArt('XP')}" alt=""><b class="num">${f(S.xp)}</b><span class="mu">XP total</span></div>
     <div class="stat"><img src="${statArt('Consistencia')}" alt=""><b class="num">${S.cum}/30</b><span class="mu">Consistencia</span></div>
   </div>
+  ${missions()}
 </section>
-${missions()}
-<div class="module-nav">
-  <button class="btn" onclick="go('jiu')">Jiu Jitsu</button>
-  <button class="btn" onclick="go('logros')">Logros</button>
-  <button class="btn" onclick="go('plazos')">Vencimientos</button>
-</div>
 <section class="card emphasis sensei" aria-labelledby="sensei-title">
   <img src="${catalog}/RetratoSensei.imageset/Sensei.jpg" alt="">
   <h2 id="sensei-title">Sensei</h2>
@@ -617,6 +666,11 @@ ${missions()}
     ? `<b>Te faltan ${100 - S.hoy} XP para cumplir hoy</b><p>Combina una tarea con evidencia y una sesión cronometrada.</p>`
     : `<b>Día cumplido</b><p>Llevas ${f(S.hoy)} XP. Lo que sumes ahora acelera tu cinturón.</p>`}
 </section>
+<div class="module-nav">
+  <button class="btn" onclick="go('jiu')">Jiu Jitsu</button>
+  <button class="btn" onclick="go('logros')">Logros</button>
+  <button class="btn" onclick="go('plazos')">Vencimientos</button>
+</div>
 <section class="card xp-path" id="requisitos">
 <h2 style="font-size:16px">Camino a Cinturón Blanco · 1 grado</h2>
 <div class="req"><div class="row"><span>Experiencia</span><span class="sp"></span><span class="mu">${f(S.xp)} / 8.760</span></div>${bar(S.xp/8760,'linear-gradient(90deg,#945c29,#ffe8b3)')}</div>
@@ -699,25 +753,26 @@ plazos(){
     <p class="mu">Vista de prueba. La app de iPhone también busca en tus respaldos.</p>`;
 },
 logros(){
-  const hechas=S.t.filter(t=>t.d===1).length;
-  const clases=S.clases.length;
-  const list=[
-    [hechas>=1,'Consistencia','Primer paso','Completa tu primera tarea',hechas+'/1'],
-    [S.racha>=7,'Racha','Constante','Racha de 7 días',S.racha+'/7'],
-    [S.xp>=1000,'XP','Mil','1.000 XP',f(S.xp)+'/1.000'],
-    [clases>=10,'Consistencia','Tatami','10 clases de Jiu Jitsu',clases+'/10'],
-    [S.xp>=5000,'XP','Cinco mil','5.000 XP',f(S.xp)+'/5.000'],
-    [S.racha>=30,'Racha','Imparable','Racha de 30 días',S.racha+'/30']
-  ];
-  const logradas=list.filter(item=>item[0]).length;
-  return `${backToToday()}${portada('Logros','Logros y retos',`<span class="coin" aria-hidden="true">
-    <img src="${catalog}/MedallonChampan.imageset/Medallon.png" alt=""><img class="coin-symbol" src="${statArt('XP')}" alt=""></span>
-    <p class="mu">${logradas} de ${list.length} medallas en esta vista</p>`)}
+  const lista=logrosDemo();
+  const ganadas=lista.filter(item=>item[0]);
+  const destacado=ganadas.at(-1)??lista[0];
+  return `${backToToday()}
+    <section class="card emphasis showcase" style="--scene:url('${moduleArt('Logros')}')">
+      <h1>Logros y retos</h1>
+      <span class="dragon-medal ${destacado[0]?'':'locked'}" aria-hidden="true">
+        <img src="${catalog}/DragonLogroCinematico.imageset/Medalla.png" alt="">
+      </span>
+      <h2>${destacado[2]}</h2><p class="mu">${destacado[3]}</p>
+      <button class="btn g" onclick="detalleMedalla(${lista.indexOf(destacado)})">Ver detalle</button>
+      <p class="mu">${ganadas.length} de ${lista.length} medallas en esta vista</p>
+      ${bar(ganadas.length/lista.length,meterGold)}
+    </section>
+    <div class="lb">Medallas</div><div class="medal-grid">${lista.map(medal).join('')}</div>
     <section class="card module-card"><h2>Retos activos</h2>
     ${S.reto?`<strong>21 noches de reflexión</strong><p class="mu">0/21 reflexiones · Reto de prueba</p>${bar(0,meterGold)}`:
       `<p class="mu">Todavía no hay retos activos en esta vista.</p>
       <button class="btn g" style="margin-top:9px" onclick="S.reto=true;render()">Probar reto de reflexión</button>`}</section>
-    <div class="lb">Medallas</div><div class="medal-grid">${list.map(item=>medal(...item)).join('')}</div>`;
+   `;
 },
 sesion(){
   const [actividad,xpHora,lugar]=CT[S.cat];

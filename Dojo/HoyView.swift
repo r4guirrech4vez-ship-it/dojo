@@ -35,17 +35,20 @@ struct HoyView: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(spacing: Tema.separacion) {
-                    portada(p)
-                    AvisoFirma()
-                    tarjetaTareas
-
-                    CheckinVicios(vicios: vicios)
-
-                    TarjetaNoche()
-                    TarjetaVencimientos()
-
+                    VStack(spacing: 10) {
+                        portada(p)
+                        AvisoFirma()
+                        tarjetaTareas
+                    }
+                    .background {
+                        EscenarioDojo(cinematico: true).padding(.horizontal, -Tema.margen)
+                    }
                     TarjetaSensei(datos: DatosSensei(eventos: eventos, tareas: tareas, registros: registros,
                                                      vicios: vicios, progreso: p))
+
+                    CheckinVicios(vicios: vicios)
+                    TarjetaNoche()
+                    TarjetaVencimientos()
                     planManana
                     AccesosModulos()
                     entrenamiento
@@ -95,23 +98,45 @@ struct HoyView: View {
     }
 
     private func portada(_ p: Progreso) -> some View {
-        VStack(spacing: Tema.separacion) {
+        VStack(spacing: 10) {
             encabezado(p)
             cinturonActual
             AnilloXP(xpHoy: p.xpHoy)
-                .padding(.vertical, 13)
+                .padding(.vertical, 10)
             HStack(spacing: 4) {
-                Dato(valor: "\(p.racha)", titulo: "Racha", icono: "flame.fill", arte: "EstadisticaRacha")
-                Dato(valor: Formato.numero(p.xpTotal), titulo: "XP total", icono: "star.fill", arte: "EstadisticaXP")
-                Dato(valor: "\(p.diasCumplidos30)/30", titulo: "Consistencia", icono: "shield.fill", arte: "EstadisticaConsistencia")
+                datoPortada("\(p.racha)", titulo: "Racha", arte: "EstadisticaRacha")
+                datoPortada(Formato.numero(p.xpTotal), titulo: "XP total", arte: "EstadisticaXP")
+                datoPortada("\(p.diasCumplidos30)/30", titulo: "Consistencia", arte: "EstadisticaConsistencia")
             }
             .padding(.horizontal, 6)
-            .modifier(SuperficieDojo(destacada: true))
+            .padding(.vertical, 7)
+            .background(Tema.fondo.opacity(0.67), in: RoundedRectangle(cornerRadius: 13))
+            .overlay {
+                RoundedRectangle(cornerRadius: 13).strokeBorder(Tema.dorado.opacity(0.24))
+                    .allowsHitTesting(false)
+            }
         }
         .padding(.top, 8)
-        .background {
-            EscenarioDojo(cinematico: true).padding(.horizontal, -Tema.margen)
+    }
+
+    private func datoPortada(_ valor: String, titulo: String, arte: String) -> some View {
+        VStack(spacing: 2) {
+            HStack(spacing: 4) {
+                Image(arte).resizable().scaledToFit().frame(width: 19, height: 19)
+                    .accessibilityHidden(true)
+                Text(valor)
+                    .font(.headline.monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+                    .cifraAnimada(valor)
+            }
+            Text(titulo).font(.caption2).foregroundStyle(Tema.tenue)
+                .multilineTextAlignment(.center)
         }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(titulo)
+        .accessibilityValue(valor)
     }
 
     private func encabezado(_ p: Progreso) -> some View {
@@ -149,7 +174,9 @@ struct HoyView: View {
                     Text(rango.titulo)
                         .font(.headline)
                         .foregroundStyle(.white)
-                    Text("Requisitos de ascenso")
+                    Text(rango.indice < Rango.maximo
+                         ? "Siguiente: \(Rango(indice: rango.indice + 1).titulo)"
+                         : "Requisitos de ascenso")
                         .font(.caption.weight(.medium))
                         .foregroundStyle(Tema.luzOro)
                 }
@@ -159,11 +186,16 @@ struct HoyView: View {
                     .foregroundStyle(Tema.dorado)
                     .accessibilityHidden(true)
             }
-            .padding(.vertical, 10)
-            .padding(.horizontal, 12)
-            .modifier(SuperficieDojo(destacada: true))
+            .padding(.vertical, 7)
+            .padding(.horizontal, 10)
+            .background(Tema.fondo.opacity(0.82), in: RoundedRectangle(cornerRadius: 13))
+            .overlay {
+                RoundedRectangle(cornerRadius: 13).strokeBorder(Tema.dorado.opacity(0.40))
+                    .allowsHitTesting(false)
+            }
         }
         .buttonStyle(PresionDojo())
+        .accessibilityHint("Abre los requisitos de ascenso")
     }
 
     private var planManana: some View {

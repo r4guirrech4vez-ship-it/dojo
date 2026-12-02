@@ -88,3 +88,13 @@ En Chromium, las filas de muestra con fecha y título corto pasaron de 134 a 73 
 ![Tiempo y Vencimientos antes y después en la simulación](tiempo-y-vencimientos-antes-despues.jpg)
 
 La comparación muestra el antes a la izquierda y el después a la derecha. Chromium verificó la animación, Reducir movimiento, el mínimo de sesión, la XP, los grupos de vencimientos, la recuperación, las plantillas y cinco anchos de pantalla.
+
+## Ajuste directo a las referencias de Hoy y Logros
+
+- **Hoy** usa una escena nueva con luz cálida, tatami y un practicante al fondo. La escena continúa tras el cinturón, el anillo, las estadísticas y las tres misiones. El aro metálico es una imagen transparente debajo del arco proporcional. El retrato del Sensei y una sugerencia aparecen inmediatamente después de las misiones. Los consejos completos se abren desde la tarjeta y las sugerencias del día se pueden desplegar ahí mismo.
+- **Logros** muestra una medalla de dragón al centro, con el nombre y el requisito del logro destacado. La vitrina toma un logro ganado o muestra el primero pendiente si todavía no hay medallas. El detalle de cada medalla presenta su estado y su progreso. El historial y los retos siguen accesibles.
+- Las tres imágenes se generaron como recursos independientes inspirados en las referencias. La escena es un JPEG de 900 × 1350 y el aro y el dragón son PNG transparentes. Los números, textos, botones, conteos y estados se construyen en la interfaz.
+
+![Comparativa web de Hoy y Logros](fidelidad-hoy-y-logros.jpg)
+
+La comparativa muestra el antes a la izquierda y el después a la derecha, con los mismos datos de prueba entre columnas. Chromium verificó el arco de XP parcial y completo, la celebración, Reducir movimiento, los requisitos del cinturón, los detalles de medallas, los retos y cinco anchos.

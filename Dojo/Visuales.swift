@@ -55,7 +55,7 @@ struct AnilloXP: View {
 
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @Environment(\.scenePhase) private var fase
-    @ScaledMetric(relativeTo: .largeTitle) private var tamano: CGFloat = 190
+    @ScaledMetric(relativeTo: .largeTitle) private var tamano: CGFloat = 172
     @State private var celebracion = 0
     @State private var visible = false
 
@@ -88,18 +88,16 @@ struct AnilloXP: View {
                 Circle()
                     .fill(RadialGradient(colors: [Tema.fondo.opacity(0.96), Tema.fondo],
                                          center: .center, startRadius: 10, endRadius: lado / 2))
-                Circle().strokeBorder(Tema.dorado.opacity(0.22), lineWidth: 1)
-                    .padding(9)
-                Circle().strokeBorder(Tema.bronce.opacity(0.72), lineWidth: 1)
-                    .padding(-7)
-                Circle()
-                    .strokeBorder(LinearGradient(colors: [Tema.luzOro.opacity(0.82), Tema.bronce.opacity(0.27),
-                                                          Tema.fondo, Tema.dorado.opacity(0.64)],
-                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 4)
-                    .padding(-4)
-                Circle()
-                    .strokeBorder(Tema.dorado.opacity(0.43), lineWidth: 3)
-                    .shadow(color: Tema.bronce, radius: 5)
+                Circle().strokeBorder(Tema.dorado.opacity(0.20), lineWidth: 1)
+                    .padding(10)
+                Circle().strokeBorder(Tema.bronce.opacity(0.56), lineWidth: 2)
+                Image("AroXPCinematico")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: lado * 1.22, height: lado * 1.22)
+                    .opacity(0.30 + avance * 0.62)
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
 
                 ZStack {
                     arco.stroke(Tema.bronce, style: StrokeStyle(lineWidth: 18, lineCap: .round))
@@ -133,17 +131,21 @@ struct AnilloXP: View {
                 }
 
                 VStack(spacing: 2) {
-                    Text("XP de hoy")
-                        .font(.caption.weight(.semibold))
+                    Image(systemName: "sparkle")
+                        .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(Tema.luzOro)
+                        .accessibilityHidden(true)
                     Text(Formato.numero(xpHoy))
-                        .font(.system(size: lado * 0.35, weight: .heavy))
+                        .font(.system(size: lado * 0.35, weight: .bold))
                         .foregroundStyle(Tema.luzOro)
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.37)
                         .contentTransition(.numericText())
-                    Text("Meta: \(Game.metaDiaria) XP")
+                    Text("XP de hoy")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.white)
+                    Text("Meta \(Game.metaDiaria)")
                         .font(.caption)
                         .foregroundStyle(Tema.tenue)
                 }

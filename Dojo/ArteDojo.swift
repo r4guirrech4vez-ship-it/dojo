@@ -8,7 +8,7 @@ struct EscenarioDojo: View {
         let mueve = cinematico && !reducirMovimiento
         GeometryReader { marco in
             ZStack(alignment: .topTrailing) {
-                Image("DojoAtardecer")
+                Image(cinematico ? "PortadaHoyCinematica" : "DojoAtardecer")
                     .resizable()
                     .scaledToFill()
                     .frame(width: marco.size.width, height: marco.size.height + 24, alignment: .bottom)
@@ -37,9 +37,9 @@ struct EscenarioDojo: View {
         }
         .overlay {
             LinearGradient(stops: [
-                .init(color: Tema.fondo.opacity(0.67), location: 0),
-                .init(color: Tema.fondo.opacity(0.11), location: 0.30),
-                .init(color: Tema.fondo.opacity(0.23), location: 0.65),
+                .init(color: Tema.fondo.opacity(0.63), location: 0),
+                .init(color: Tema.fondo.opacity(0.10), location: 0.28),
+                .init(color: Tema.fondo.opacity(0.29), location: 0.64),
                 .init(color: Tema.fondo, location: 1)
             ], startPoint: .top, endPoint: .bottom)
         }

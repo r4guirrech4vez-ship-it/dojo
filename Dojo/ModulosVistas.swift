@@ -1180,6 +1180,7 @@ struct LogrosView: View {
     @AppStorage("inicio") private var inicio: Double = 0
     @Environment(\.dynamicTypeSize) private var tipoLetra
     @State private var elegirReto = false
+    @State private var medallaElegida: Logro?
 
     private var logros: [Logro] {
         let p = Game.progreso(events: eventos, inicio: Date(timeIntervalSince1970: inicio))
@@ -1213,21 +1214,25 @@ struct LogrosView: View {
     var body: some View {
         let lista = logros
         let ganados = lista.filter(\.logrado)
-        let destacado = ganados.last
+        let destacado = ganados.last ?? lista.first
         ScrollView {
             LazyVStack(spacing: Tema.separacion) {
-                PortadaModulo(imagen: "ModuloLogros") {
-                    VStack(alignment: .leading, spacing: 5) {
-                        MedallonDojo(icono: destacado?.icono ?? "trophy.fill", desbloqueado: destacado != nil)
-                            .frame(width: 55, height: 55)
-                        if let destacado {
-                            Text(destacado.id).font(.title3.weight(.semibold))
+                vitrina(destacado, ganados: ganados.count, total: lista.count)
+
+                TituloSeccion(texto: "Medallas")
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8),
+                                         count: tipoLetra.isAccessibilitySize ? 2 : 3), spacing: 8) {
+                    ForEach(lista) { logro in
+                        Button {
+                            medallaElegida = logro
+                        } label: {
+                            MedallaLogro(logro: logro)
+                                .contentShape(RoundedRectangle(cornerRadius: Tema.radio))
                         }
-                        Text("\(ganados.count) de \(lista.count) medallas")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(Tema.luzOro)
+                        .buttonStyle(PresionDojo())
                     }
                 }
+
                 TituloSeccion(texto: "Retos activos")
                 let activos = m.d.retos.filter { !$0.completado && !$0.vencido }
                 if activos.isEmpty {
@@ -1259,12 +1264,6 @@ struct LogrosView: View {
                 }
                 .buttonStyle(BotonPrincipalDojo())
 
-                TituloSeccion(texto: "Medallas")
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8),
-                                         count: tipoLetra.isAccessibilitySize ? 2 : 3), spacing: 8) {
-                    ForEach(lista) { l in MedallaLogro(logro: l) }
-                }
-
                 let pasados = m.d.retos.filter { $0.completado || $0.vencido }
                 if !pasados.isEmpty {
                     TituloSeccion(texto: "Historial de retos")
@@ -1285,6 +1284,17 @@ struct LogrosView: View {
         .background(Tema.fondo.ignoresSafeArea())
         .navigationTitle("Logros y retos")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    elegirReto = true
+                } label: {
+                    Image(systemName: "flag.checkered")
+                }
+                .accessibilityLabel("Empezar un reto")
+            }
+        }
+        .sheet(item: $medallaElegida) { logro in DetalleMedallaDojo(logro: logro) }
         .onAppear { m.revisarRetos(en: context) }
         .confirmationDialog("Elige un reto", isPresented: $elegirReto, titleVisibility: .visible) {
             ForEach(TipoReto.allCases.filter { t in !m.d.retos.contains { $0.tipo == t && !$0.completado && !$0.vencido } }) { t in
@@ -1294,6 +1304,47 @@ struct LogrosView: View {
             }
         }
     }
+
+    private func vitrina(_ destacado: Logro?, ganados: Int, total: Int) -> some View {
+        let ganado = destacado?.logrado ?? false
+        return PortadaModulo(imagen: "ModuloLogros") {
+            VStack(spacing: 6) {
+                Image("DragonLogroCinematico")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 138, height: 138)
+                    .saturation(ganado ? 1 : 0.20)
+                    .brightness(ganado ? 0 : -0.18)
+                    .shadow(color: Tema.bronce.opacity(ganado ? 0.72 : 0.28), radius: 16)
+                    .overlay(alignment: .bottom) {
+                        if !ganado {
+                            Image(systemName: "lock.fill")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Tema.luzOro)
+                                .padding(6)
+                                .background(Tema.fondo, in: Circle())
+                        }
+                    }
+                    .accessibilityHidden(true)
+
+                if let destacado {
+                    Text(destacado.id).font(.title2.weight(.semibold))
+                    Text(destacado.detalle).font(.footnote).foregroundStyle(Tema.tenue)
+                    Button("Ver detalle") { medallaElegida = destacado }
+                        .buttonStyle(BotonPrincipalDojo())
+                }
+                Text("\(ganados) de \(total) medallas")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Tema.luzOro)
+                BarraProgreso(valor: Double(ganados) / Double(max(1, total)))
+                    .frame(maxWidth: 140)
+                    .accessibilityHidden(true)
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+        }
+    }
+
 }
 
 struct MedallaLogro: View {
@@ -1302,7 +1353,8 @@ struct MedallaLogro: View {
     var body: some View {
         VStack(spacing: 6) {
             MedallonDojo(icono: logro.icono, desbloqueado: logro.logrado)
-                .frame(width: 64, height: 64)
+                .frame(width: 69, height: 69)
+                .shadow(color: logro.logrado ? Tema.bronce.opacity(0.55) : .clear, radius: 8)
             Text(logro.id).font(.subheadline.weight(.semibold))
                 .foregroundStyle(.white).multilineTextAlignment(.center)
                 .lineLimit(2).minimumScaleFactor(0.78)
@@ -1319,6 +1371,43 @@ struct MedallaLogro: View {
         .modifier(SuperficieDojo(destacada: logro.logrado))
         .accessibilityElement(children: .combine)
         .accessibilityHint(logro.logrado ? "Desbloqueada" : "Bloqueada")
+    }
+}
+
+private struct DetalleMedallaDojo: View {
+    @Environment(\.dismiss) private var dismiss
+    let logro: Logro
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                Tarjeta(destacada: logro.logrado) {
+                    VStack(spacing: 12) {
+                        MedallonDojo(icono: logro.icono, desbloqueado: logro.logrado)
+                            .frame(width: 126, height: 126)
+                        Text(logro.id).font(.title2.weight(.semibold))
+                        Text(logro.detalle).font(.subheadline).foregroundStyle(Tema.tenue)
+                        Text(logro.logrado ? "Desbloqueada" : "\(min(logro.valor, logro.meta)) de \(logro.meta)")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(logro.logrado ? Tema.jade : Tema.luzOro)
+                        BarraProgreso(valor: Double(logro.valor) / Double(max(1, logro.meta)))
+                            .frame(maxWidth: 220)
+                            .accessibilityHidden(true)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .multilineTextAlignment(.center)
+                }
+                .padding(Tema.margen)
+            }
+            .background(Tema.fondo.ignoresSafeArea())
+            .navigationTitle("Medalla")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Cerrar") { dismiss() }
+                }
+            }
+        }
     }
 }
 

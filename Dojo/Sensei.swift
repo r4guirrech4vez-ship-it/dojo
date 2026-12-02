@@ -267,36 +267,48 @@ struct TarjetaSensei: View {
     var body: some View {
         let consejos = Array(Sensei.consejos(datos).prefix(3))
         Tarjeta(destacada: true) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 13) {
-                    Image("RetratoSensei")
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 76, height: 84)
-                        .clipShape(.rect(cornerRadius: 12))
-                        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Tema.dorado.opacity(0.52)) }
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Sensei")
-                            .font(.title2.weight(.semibold))
-                            .foregroundStyle(Tema.luzOro)
-                            .accessibilityAddTraits(.isHeader)
-                        NavigationLink {
-                            SenseiView(datos: datos)
-                        } label: {
-                            Label("Ver consejos", systemImage: "arrow.right")
-                                .font(.footnote.weight(.semibold))
+            VStack(alignment: .leading, spacing: 8) {
+                NavigationLink {
+                    SenseiView(datos: datos)
+                } label: {
+                    HStack(spacing: 11) {
+                        Image("RetratoSensei")
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 61, height: 70)
+                            .clipShape(.rect(cornerRadius: 8))
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Sensei")
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(Tema.dorado)
-                                .frame(minHeight: 44, alignment: .leading)
+                            Text(consejos.first?.titulo ?? "Ver consejos")
+                                .font(.system(.subheadline, design: .serif).weight(.semibold))
+                                .foregroundStyle(Tema.luzOro)
                         }
-                        .buttonStyle(PresionDojo())
+                        Spacer(minLength: 3)
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold)).foregroundStyle(Tema.dorado)
+                            .accessibilityHidden(true)
                     }
+                    .contentShape(Rectangle())
                 }
-                Divider().overlay(Tema.dorado.opacity(0.16))
-                ForEach(consejos) { c in
-                    FilaConsejo(consejo: c, agregado: c.sugerencia.map { agregados.contains($0.titulo) } ?? false) {
-                        agregar(c)
+                .buttonStyle(PresionDojo())
+                .accessibilityHint("Abre todos los consejos del Sensei")
+
+                if !consejos.isEmpty {
+                    DisclosureGroup("Sugerencias de hoy") {
+                        VStack(alignment: .leading, spacing: 10) {
+                            ForEach(consejos) { consejo in
+                                FilaConsejo(consejo: consejo,
+                                            agregado: consejo.sugerencia.map { agregados.contains($0.titulo) } ?? false) {
+                                    agregar(consejo)
+                                }
+                            }
+                        }
+                        .padding(.top, 6)
                     }
+                    .font(.footnote.weight(.medium))
                 }
             }
         }

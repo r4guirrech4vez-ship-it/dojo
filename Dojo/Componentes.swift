@@ -153,6 +153,8 @@ struct FilaTarea: View {
     let tarea: TaskItem
     let alCompletar: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var tipoLetra
+
     private var estado: (icono: String, color: Color) {
         if tarea.anulada { return ("arrow.uturn.backward.circle.fill", .red) }
         if tarea.noRealizada { return ("xmark.circle.fill", .orange) }
@@ -160,13 +162,21 @@ struct FilaTarea: View {
         return ("circle", tarea.area.color)
     }
 
+    private var fecha: Date? { tarea.pendiente ? tarea.dueDate : nil }
+
+    private var textoXP: String {
+        if tarea.noRealizada { return "—" }
+        if tarea.isDone || tarea.anulada { return "+\(tarea.xpOtorgada) XP" }
+        return "hasta +\(Game.xpTarea(tarea, conFoto: true)) XP"
+    }
+
     var body: some View {
-        HStack(spacing: 9) {
+        HStack(spacing: 8) {
             Button(action: alCompletar) {
                 Image(systemName: estado.icono)
                     .font(.title3.weight(.medium))
                     .foregroundStyle(estado.color)
-                    .frame(width: 35, height: 35)
+                    .frame(width: 32, height: 32)
                     .background(estado.color.opacity(0.10), in: Circle())
                     .overlay { Circle().strokeBorder(estado.color.opacity(0.24)) }
                     .frame(width: 44, height: 44)
@@ -177,45 +187,93 @@ struct FilaTarea: View {
             .accessibilityLabel("Completar \(tarea.title)")
             .accessibilityHidden(!tarea.pendiente)
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(tarea.title)
-                    .font(.subheadline.weight(.semibold))
-                    .strikethrough(!tarea.pendiente, color: tarea.anulada ? .red : (tarea.noRealizada ? .orange : nil))
-                    .foregroundStyle(!tarea.pendiente ? Tema.tenue : Color.white)
-                DisposicionFlujo(espacio: 5) {
-                    Label(tarea.area.nombre, systemImage: tarea.area.icono)
-                    if tarea.isDone && !tarea.anulada {
-                        Image(systemName: tarea.foto != nil ? "camera.fill" : (tarea.pruebaMinutos > 0 ? "lock.shield.fill" : "camera.metering.unknown"))
-                            .foregroundStyle(tarea.foto != nil || tarea.pruebaMinutos > 0 ? Color.green : Color.orange)
-                    } else if tarea.pendiente, let inicio = tarea.pruebaInicio {
-                        Label { Text(inicio, style: .timer) } icon: { Image(systemName: "stopwatch.fill") }
-                            .foregroundStyle(.green)
-                    } else if tarea.pendiente, tarea.planificada() {
-                        Label("Planificada", systemImage: "calendar.badge.checkmark").foregroundStyle(.green)
-                    }
-                    if let fecha = tarea.dueDate, tarea.pendiente {
-                        Text(fecha.formatted(date: .abbreviated, time: .shortened))
+            VStack(alignment: .leading, spacing: 4) {
+                if tipoLetra.isAccessibilitySize {
+                    titulo
+                } else {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        titulo.layoutPriority(1)
+                        Spacer(minLength: 0)
+                        xp.fixedSize(horizontal: true, vertical: false)
                     }
                 }
-                .font(.caption)
-                .foregroundStyle(Tema.tenue)
-                if tarea.anulada {
-                    Text("Anulada: \(tarea.motivoAnulacion)").font(.caption).foregroundStyle(.red)
-                } else if tarea.noRealizada {
-                    Text("No realizada: \(tarea.motivoNoRealizada)").font(.caption).foregroundStyle(.orange)
+                metadatos
+                detalleEstado
+                if tipoLetra.isAccessibilitySize { xp }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .listRowInsets(EdgeInsets(top: 5, leading: 12, bottom: 5, trailing: 12))
+    }
+
+    private var titulo: some View {
+        Text(tarea.title)
+            .font(.subheadline.weight(.semibold))
+            .strikethrough(!tarea.pendiente, color: tarea.anulada ? .red : (tarea.noRealizada ? .orange : nil))
+            .foregroundStyle(tarea.pendiente ? Color.white : Tema.tenue)
+    }
+
+    private var xp: some View {
+        Text(textoXP)
+            .font(.caption.weight(.semibold).monospacedDigit())
+            .foregroundStyle(tarea.anulada ? Tema.tenue : Tema.dorado)
+            .strikethrough(tarea.anulada)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(Tema.dorado.opacity(0.09), in: RoundedRectangle(cornerRadius: 7))
+            .accessibilityHint(tarea.pendiente ? "Con evidencia" : "")
+    }
+
+    private var area: some View {
+        Label(tarea.area.nombre, systemImage: tarea.area.icono)
+            .labelStyle(.titleAndIcon)
+    }
+
+    private var metadatos: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                area
+                if let fecha {
+                    Text("·").accessibilityHidden(true)
+                    Text(fecha.formatted(date: .abbreviated, time: .shortened))
                 }
             }
-            Spacer(minLength: 0)
-            Text(tarea.noRealizada ? "—" : (tarea.isDone || tarea.anulada ? "+\(tarea.xpOtorgada) XP" : "hasta +\(Game.xpTarea(tarea, conFoto: true)) XP"))
-                .font(.caption.weight(.semibold).monospacedDigit())
-                .foregroundStyle(tarea.anulada ? Tema.tenue : Tema.dorado)
-                .strikethrough(tarea.anulada)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 4)
-                .background(Tema.dorado.opacity(0.09), in: RoundedRectangle(cornerRadius: 7))
-                .accessibilityHint(tarea.pendiente ? "Con evidencia" : "")
+            .fixedSize(horizontal: true, vertical: false)
+
+            VStack(alignment: .leading, spacing: 3) {
+                area
+                if let fecha { Text(fecha.formatted(date: .abbreviated, time: .shortened)) }
+            }
         }
-        .padding(.vertical, 3)
+        .font(.caption)
+        .foregroundStyle(Tema.tenue)
+    }
+
+    @ViewBuilder
+    private var detalleEstado: some View {
+        Group {
+            if tarea.anulada {
+                Text("Anulada: \(tarea.motivoAnulacion)").foregroundStyle(.red)
+            } else if tarea.noRealizada {
+                Text("No realizada: \(tarea.motivoNoRealizada)").foregroundStyle(.orange)
+            } else if tarea.isDone {
+                if tarea.foto != nil {
+                    Label("Con foto", systemImage: "camera.fill").foregroundStyle(Tema.jade)
+                } else if tarea.pruebaMinutos > 0 {
+                    Label("Prueba privada", systemImage: "lock.shield.fill").foregroundStyle(Tema.jade)
+                } else {
+                    Label("Sin evidencia", systemImage: "camera.metering.unknown").foregroundStyle(.orange)
+                }
+            } else if let inicio = tarea.pruebaInicio {
+                Label { Text(inicio, style: .timer) } icon: { Image(systemName: "stopwatch.fill") }
+                    .foregroundStyle(Tema.jade)
+            } else if tarea.planificada() {
+                Label("Planificada", systemImage: "calendar.badge.checkmark").foregroundStyle(Tema.jade)
+            }
+        }
+        .labelStyle(.titleAndIcon)
+        .font(.caption2)
     }
 }
 

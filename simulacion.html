@@ -190,17 +190,22 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--luz);outline-offset
 .module-nav button{flex:1;border-radius:12px;color:var(--luz);border:1px solid var(--borde);background:var(--superficie);min-height:44px}
 .module-card h2{font-size:15px;color:var(--luz);margin-bottom:8px}
 .module-card p,.log-entry p{line-height:1.45}
-.task .task-line{align-items:flex-start}
-.task-state{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;border:1px solid #c78e4e;
+.task{padding:6px 0}
+.task-summary{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:6px}
+.task-toggle{display:grid;place-items:center;width:44px;height:44px;padding:0;color:inherit;background:none;border:0;border-radius:10px;cursor:pointer}
+.task-state{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid #c78e4e;
   background:#c78e4e1c;color:var(--luz);font-size:12px}
 .task-state.complete{border-color:var(--jade);background:#6bd6a327;color:var(--jade)}
 .task-state.unverified{border-color:#de9661;color:#ffca9b}
-.task-title{flex:1;min-width:0;font-size:15px;font-weight:630;overflow-wrap:anywhere}
+.task-toggle:hover .task-state,.task-toggle[aria-expanded="true"] .task-state{background:#c78e4e3a;border-color:var(--luz)}
+.task-body{min-width:0;padding:3px 0}
+.task-line{align-items:baseline;gap:6px;flex-wrap:wrap}
+.task-title{flex:1 1 105px;min-width:0;font-size:15px;font-weight:630;overflow-wrap:anywhere}
 .task-title.finished{text-decoration:line-through;color:var(--tenue)}
-.task-xp{flex:none;background:#e8bf8018;border-radius:6px;padding:3px 6px;font-size:12px;font-weight:650}
-.task-meta{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 0 32px}
-.task-meta .pill{white-space:normal}
-.task>.btn{border-radius:9px;min-height:44px}
+.task-xp{flex:none;background:#e8bf8018;border-radius:6px;padding:2px 6px;font-size:12px;font-weight:650}
+.task-meta,.task-detail{display:flex;flex-wrap:wrap;gap:2px 6px;margin-top:3px;line-height:1.24}
+.task-detail{font-size:11px}
+.task-evidence{margin:6px 0 5px 6px}
 .log-entry+.log-entry{margin-top:10px;padding-top:10px;border-top:1px solid var(--borde)}
 .log-entry .mu{margin-top:4px}
 .module-form{display:grid;gap:10px}
@@ -343,15 +348,22 @@ function missions() {
 function taskRow(t,i){
  const o=S.open===i&&!t.d;
  const state=t.d===1?'complete':t.d===2?'unverified':'';
- let h=`<div class="task">
-   <div class="row task-line"><span class="task-state ${state}" aria-hidden="true">${t.d===1?'✓':t.d===2?'·':''}</span>
+ const circle=`<span class="task-state ${state}" aria-hidden="true">${t.d===1?'✓':t.d===2?'·':o?'−':''}</span>`;
+ const action=t.d?`<span class="task-toggle" aria-hidden="true">${circle}</span>`:
+   `<button type="button" class="task-toggle" aria-label="${o?'Cerrar evidencia':'Completar con evidencia'}"
+     aria-expanded="${o}" onclick="openT(${i})">${circle}</button>`;
+ let h=`<div class="task"><div class="task-summary">
+   ${action}<div class="task-body"><div class="row task-line">
      <div class="task-title ${t.d?'finished':''}">${html(t.n)}</div>
-     <span class="task-xp ${t.d?'mu':'gold'}">+${t.d===2?Math.round(val(t)*.25):val(t)} XP</span>
+     <span class="task-xp ${t.d?'mu':'gold'}">${t.d?'':'hasta '}+${t.d===2?Math.round(val(t)*.25):val(t)} XP</span>
    </div>
-   <div class="task-meta">${t.d?`<span class="pill ${t.d===1?'g':'y'}">${t.d===1?'Comprobada':'Declarada sin evidencia'}</span>`:
-    `<span class="pill ${t.plan?'g':'y'}">${t.plan?'Planificada ayer':'Creada hoy · vale 50%'}</span>${t.lug?`<span class="pill">${html(t.lug)}</span>`:''}`}</div>`;
-if(!t.d&&!o)h+=`<button class="btn w" style="margin-top:12px" onclick="openT(${i})">Completar con evidencia</button>`;
-if(o)h+=`<div style="margin-top:10px"><div class="step ${S.foto?'ok':''}"><span class="c">${S.foto?'✓':'1'}</span><span style="flex:1">${S.foto?'Foto capturada':'Foto tomada en el momento'}</span>${S.foto?'':'<button class="btn" style="padding:8px 14px;font-size:13px" onclick="S.foto=1;S.err=\'\';render()">Abrir cámara</button>'}</div>${t.lug?`<div class="step ${S.gps?'ok':''}"><span class="c">${S.gps?'✓':'2'}</span><span style="flex:1">${S.gps?'Estás a 40 m del lugar':'Estar en el lugar'}</span>${S.gps?'':'<button class="btn" style="padding:8px 14px;font-size:13px" onclick="S.gps=1;S.err=\'\';render()">Verificar</button>'}</div>`:''}${S.err?`<div class="err">⚠ ${S.err}</div>`:''}<button class="btn g w" style="margin-top:12px" onclick="conf(${i})">Confirmar +${val(t)} XP</button><div class="row" style="margin-top:8px"><button class="btn" style="background:none;color:#9aa3b5;font-weight:500;font-size:13px;padding:6px" onclick="decl(${i})">Sin evidencia (+${Math.round(val(t)*.25)} XP)</button><span class="sp"></span><button class="btn" style="background:none;color:#9aa3b5;font-weight:500;font-size:13px;padding:6px" onclick="openT(${i})">Cancelar</button></div></div>`;
+   <div class="task-meta mu">${t.area?`<span>${html(t.area)}</span>`:''}
+     ${t.fecha?`<span>· ${html(t.fecha)}</span>`:''}</div>
+   <div class="task-detail ${t.d===1?'green':t.plan&&!t.d?'green':'mu'}">
+     ${t.d===1?'Comprobada':t.d===2?'Sin evidencia':t.plan?'Planificada': 'Creada hoy · vale 50%'}
+     ${!t.d&&t.lug?`<span>· ${html(t.lug)}</span>`:''}
+   </div></div></div>`;
+if(o)h+=`<div class="task-evidence"><div class="step ${S.foto?'ok':''}"><span class="c">${S.foto?'✓':'1'}</span><span style="flex:1">${S.foto?'Foto capturada':'Foto tomada en el momento'}</span>${S.foto?'':'<button class="btn" style="padding:8px 14px;font-size:13px" onclick="S.foto=1;S.err=\'\';render()">Abrir cámara</button>'}</div>${t.lug?`<div class="step ${S.gps?'ok':''}"><span class="c">${S.gps?'✓':'2'}</span><span style="flex:1">${S.gps?'Estás a 40 m del lugar':'Estar en el lugar'}</span>${S.gps?'':'<button class="btn" style="padding:8px 14px;font-size:13px" onclick="S.gps=1;S.err=\'\';render()">Verificar</button>'}</div>`:''}${S.err?`<div class="err">⚠ ${S.err}</div>`:''}<button class="btn g w" style="margin-top:12px" onclick="conf(${i})">Confirmar +${val(t)} XP</button><div class="row" style="margin-top:8px"><button class="btn" style="background:none;color:#9aa3b5;font-weight:500;font-size:13px;padding:6px" onclick="decl(${i})">Sin evidencia (+${Math.round(val(t)*.25)} XP)</button><span class="sp"></span><button class="btn" style="background:none;color:#9aa3b5;font-weight:500;font-size:13px;padding:6px" onclick="openT(${i})">Cancelar</button></div></div>`;
 return h+'</div>'}
 function radar(){const n=7,R=92,c=130,mx=Math.max(5,...S.lv);const pt=(i,v)=>{const a=-Math.PI/2+2*Math.PI*i/n;return [(c+Math.cos(a)*R*v).toFixed(1),(c+Math.sin(a)*R*v).toFixed(1)]};let g='';[.25,.5,.75,1].forEach(v=>{g+=`<polygon points="${[...Array(n)].map((_,i)=>pt(i,v).join(',')).join(' ')}" fill="none" stroke="rgba(255,255,255,.12)"/>`});const P=S.lv.map((l,i)=>pt(i,l/mx).join(',')).join(' ');const L=AR.map((a,i)=>{const p=pt(i,1.22);return `<text x="${p[0]}" y="${p[1]}" text-anchor="middle" dominant-baseline="middle" fill="${a[1]}" font-size="11" font-weight="700">${a[0]}</text><text x="${p[0]}" y="${+p[1]+13}" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">Nv ${S.lv[i]}</text>`}).join('');return `<svg viewBox="-14 0 288 270" style="width:100%"><defs><linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(242,191,64,.6)"/><stop offset="1" stop-color="rgba(255,115,64,.35)"/></linearGradient></defs>${g}<polygon points="${P}" fill="url(#rg)" stroke="#f2bf40" stroke-width="2.5" style="filter:drop-shadow(0 0 9px rgba(242,191,64,.8))"/>${L}</svg>`}
 function heat(){let h='';for(let i=0;i<84;i++){const r=(Math.sin(i*12.9898)*43758.5453)%1,v=Math.abs(r);const on=i>71?(v>.42):false;const mid=i>71&&!on&&v>.2;h+=`<i style="${on?'background:linear-gradient(135deg,#ffd76a,#f2a93b);box-shadow:0 0 8px rgba(242,191,64,.5)':mid?'background:rgba(242,191,64,.3)':''}"></i>`}return h}

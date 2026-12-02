@@ -230,10 +230,24 @@ struct TareasView: View {
     }
 
     private var filtros: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            CampoBusquedaDojo(titulo: "Buscar por tarea o área", texto: $busqueda)
-            MenuFiltroDojo(titulo: "Estado de la tarea", seleccion: $estado, valores: Estado.allCases) { $0.rawValue }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                buscador.frame(minWidth: 150)
+                filtroEstado.fixedSize(horizontal: true, vertical: false)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                buscador
+                filtroEstado
+            }
         }
+    }
+
+    private var buscador: some View {
+        CampoBusquedaDojo(titulo: "Buscar por tarea o área", texto: $busqueda)
+    }
+
+    private var filtroEstado: some View {
+        MenuFiltroDojo(titulo: "Estado de la tarea", seleccion: $estado, valores: Estado.allCases) { $0.rawValue }
     }
 
     private var portada: some View {

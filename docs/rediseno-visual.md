@@ -63,3 +63,11 @@ Las cuatro pantallas siguen la paleta del piloto y comparten una portada con ilu
 ![Búsqueda de Tareas y filtros de la bitácora en la simulación](busqueda-y-bitacora.jpg)
 
 Chromium verificó coincidencias sin distinguir tildes o mayúsculas, estados sin resultados, limpieza de filtros, tareas con evidencia, XP, paginación, Reducir movimiento y cinco anchos de pantalla.
+
+## Filas compactas en Tareas
+
+Las filas usan altura de contenido y agrupan el título y el XP en la cabecera. El área y el vencimiento van debajo. El estado de evidencia y los motivos siguen visibles donde corresponden. La fecha y el XP pueden bajar de línea con poco ancho o texto grande. La acción para completar mantiene un área de 44 × 44 puntos en iOS, y se conservan los gestos y los filtros.
+
+![Filas de Tareas antes y después en la simulación](tareas-compactas-antes-despues.jpg)
+
+En Chromium, las filas de muestra con fecha y título corto pasaron de 134 a 73 px a 390 px de ancho. Se verificaron títulos largos, tareas con y sin vencimiento, anchos de 320 a 1280 px, filtros y evidencia.

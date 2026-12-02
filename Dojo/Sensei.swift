@@ -230,6 +230,17 @@ enum SenseiIA {
         return "Necesita iOS 26."
     }
 
+    /// Texto libre con la IA del teléfono (vacío si no está disponible).
+    static func escribir(instrucciones: String, pedido: String) async -> String {
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *), disponible {
+            let sesion = LanguageModelSession(instructions: instrucciones)
+            if let r = try? await sesion.respond(to: pedido) { return r.content }
+        }
+        #endif
+        return ""
+    }
+
     static func aconsejar(_ resumen: String) async throws -> String {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {

@@ -53,6 +53,8 @@ struct ContentView: View {
             Respaldo.automatico(context, forzar: (Firma.horasRestantes ?? 999) < 48)
             Game.reponerAvisos(en: context)
             LugaresAuto.shared.actualizar()
+            RevisionSemanalView.programarAviso()
+            for v in vicios { Detonantes.programarRiesgo(v) }
             Task { @MainActor in await Salud.importar(en: context) }
             Libertad.programarRecordatorios(vicios)
             Game.actualizarWidgets(en: context)

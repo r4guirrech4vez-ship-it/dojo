@@ -511,6 +511,7 @@ enum Game {
         vicio.since = Date()
         vicio.lastAwarded = Date()
         vicio.relapses += 1
+        Detonantes.registrar(vicio, detonante: "Recaída", resistio: false)
         context.insert(XPEvent(amount: -castigoRecaida, area: .disciplina, reason: "Recaída: \(vicio.name)", evidencia: .neutra))
         try? context.save()
     }

@@ -276,6 +276,8 @@ final class Vice {
     var ganasResistidas: Int = 0
     /// Días confirmados como limpios (yyyyMMdd separados por coma).
     var checkins: String = ""
+    /// Episodios de ganas: "timestamp|detonante|resistí(1/0)" por línea.
+    var episodios: String = ""
 
     init(name: String) {
         self.name = name

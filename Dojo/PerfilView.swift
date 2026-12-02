@@ -29,6 +29,20 @@ struct PerfilView: View {
                     .buttonStyle(.plain)
 
                     NavigationLink {
+                        RevisionSemanalView()
+                    } label: {
+                        Tarjeta {
+                            HStack {
+                                Label("Revisión semanal", systemImage: "chart.line.text.clipboard")
+                                    .foregroundStyle(.white)
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(Tema.tenue)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+
+                    NavigationLink {
                         AutomaticoView()
                     } label: {
                         Tarjeta {

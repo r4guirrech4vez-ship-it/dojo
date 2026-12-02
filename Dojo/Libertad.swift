@@ -220,6 +220,9 @@ struct DetalleVicioView: View {
                     .font(.subheadline)
                 }
 
+                TituloSeccion(texto: "Tus detonantes")
+                PatronVicio(vicio: vicio)
+
                 TituloSeccion(texto: "Lo que gana tu cuerpo")
                 Tarjeta {
                     VStack(alignment: .leading, spacing: 10) {
@@ -273,6 +276,7 @@ struct TengoGanasView: View {
     @State private var inhalar = false
     @State private var fase = "Inhala"
     @State private var resistido = false
+    @State private var detonante = ""
 
     private let duracion: Double = 600
 
@@ -354,9 +358,26 @@ struct TengoGanasView: View {
                     .padding(16)
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
 
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("¿Qué lo detonó?").font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 8)], spacing: 8) {
+                            ForEach(Detonantes.opciones, id: \.self) { d in
+                                Button { detonante = d } label: {
+                                    Text(d)
+                                        .font(.caption.weight(.semibold))
+                                        .frame(maxWidth: .infinity, minHeight: 32)
+                                        .background(detonante == d ? Tema.dorado : Color.white.opacity(0.1), in: Capsule())
+                                        .foregroundStyle(detonante == d ? Color.black : Color.white)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+
                     Button {
                         if !resistido {
                             resistido = true
+                            Detonantes.registrar(vicio, detonante: detonante.isEmpty ? "Sin marcar" : detonante, resistio: true)
                             vicio.ganasResistidas += 1
                             context.insert(XPEvent(amount: 20, area: .disciplina, reason: "Resistí las ganas de \(vicio.name.lowercased())", evidencia: .neutra))
                             try? context.save()

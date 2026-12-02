@@ -365,6 +365,7 @@ struct FilaEjercicio: View {
 struct EjercicioView: View {
     let ejercicio: Ejercicio
     @State private var animar = false
+    @State private var contar: TipoConteo?
 
     var body: some View {
         ScrollView {
@@ -413,6 +414,22 @@ struct EjercicioView: View {
                         .font(.subheadline)
                 }
 
+                if let tipo = TipoConteo.para(ejercicio) {
+                    Button { contar = tipo } label: {
+                        Label("Contar con la cámara", systemImage: "camera.viewfinder")
+                            .font(.headline)
+                            .foregroundStyle(.black)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(Tema.dorado, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    if let u = Progresion.ultima(ejercicio.nombre) {
+                        Text("Tu última marca: \(u.texto) · \(u.fecha.formatted(date: .abbreviated, time: .omitted))")
+                            .font(.caption).foregroundStyle(Tema.tenue)
+                    }
+                }
+
                 let eq = Equipamiento.disponibles()
                 if !ejercicio.disponible(con: eq) {
                     TituloSeccion(texto: "Sin \(ejercicio.equipo.lowercased())? Haz esto")
@@ -448,6 +465,9 @@ struct EjercicioView: View {
             .padding(16)
         }
         .background(FondoAnimado(color: ejercicio.grupo.color))
+        .fullScreenCover(isPresented: Binding(get: { contar != nil }, set: { if !$0 { contar = nil } })) {
+            if let tipo = contar { ContadorRepsView(ejercicio: ejercicio, tipo: tipo) }
+        }
         .navigationTitle(ejercicio.nombre)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -470,6 +490,8 @@ struct EntrenarView: View {
     @State private var terminado = false
     /// Cambios elegidos a mano: id del ítem → nombre del ejercicio.
     @State private var cambios: [String: String] = [:]
+    @State private var repsHoy: [String: String] = [:]
+    @State private var kgHoy: [String: String] = [:]
     @AppStorage(Equipamiento.claveLugar) private var lugar = "casa"
     @AppStorage(Equipamiento.claveMio) private var mio = Equipamiento.porDefecto
 
@@ -573,6 +595,7 @@ struct EntrenarView: View {
                                         .disabled(inicio == nil)
                                     }
                                 }
+                                filaMarca(item, e)
                             }
                         }
                     }
@@ -649,9 +672,41 @@ struct EntrenarView: View {
         }
     }
 
+    private func filaMarca(_ item: ItemPlan, _ e: Ejercicio) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let u = Progresion.ultima(e.nombre) {
+                Label("La vez anterior: \(u.texto). \(Progresion.sugerencia(e.nombre))", systemImage: "chart.line.uptrend.xyaxis")
+                    .font(.caption)
+                    .foregroundStyle(Tema.dorado)
+            }
+            HStack(spacing: 8) {
+                TextField("Reps", text: Binding(get: { repsHoy[item.id] ?? "" }, set: { repsHoy[item.id] = $0 }))
+                    .keyboardType(.numberPad)
+                    .frame(width: 70)
+                    .textFieldStyle(.roundedBorder)
+                if e.equipo != "Sin equipo" && e.equipo != "Tatami" {
+                    TextField("Kg", text: Binding(get: { kgHoy[item.id] ?? "" }, set: { kgHoy[item.id] = $0 }))
+                        .keyboardType(.decimalPad)
+                        .frame(width: 70)
+                        .textFieldStyle(.roundedBorder)
+                }
+                Text("de tu mejor serie").font(.caption2).foregroundStyle(Tema.tenue)
+            }
+        }
+    }
+
+    private func guardarMarcas() {
+        for item in plan.items {
+            guard let e = resolver(item), let r = Int(repsHoy[item.id] ?? ""), r > 0 else { continue }
+            let kg = Double((kgHoy[item.id] ?? "").replacingOccurrences(of: ",", with: ".")) ?? 0
+            Progresion.guardar(e.nombre, reps: r, kg: kg)
+        }
+    }
+
     private func terminar() {
         guard let inicio else { return }
         guardando = true
+        guardarMarcas()
         let minutos = min(960, max(1, Int(Date().timeIntervalSince(inicio) / 60)))
         let gi = gpsInicio
         Task { @MainActor in

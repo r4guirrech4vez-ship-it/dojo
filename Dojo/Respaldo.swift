@@ -38,7 +38,7 @@ struct RespaldoDojo: Codable {
         var name: String, since: Date, relapses: Int, lastAwarded: Date, createdAt: Date, archivado: Bool
         var porQue: String?, fotoMotivo: Data?, disparadores: String?, planB: String?, ahorroDiario: Int?
         var recordatorioActivo: Bool?, horaRecordatorio: Int?, minutoRecordatorio: Int?, ganasResistidas: Int?
-        var checkins: String? = nil
+        var checkins: String? = nil, episodios: String? = nil
     }
     struct RutinaR: Codable {
         var clave: String, nombre: String, areaRaw: String, dificultadRaw: Int, diasRaw: String, hora: Int, minuto: Int
@@ -101,7 +101,7 @@ enum Respaldo {
                       disparadores: $0.disparadores, planB: $0.planB, ahorroDiario: $0.ahorroDiario,
                       recordatorioActivo: $0.recordatorioActivo, horaRecordatorio: $0.horaRecordatorio,
                       minutoRecordatorio: $0.minutoRecordatorio, ganasResistidas: $0.ganasResistidas,
-                      checkins: $0.checkins)
+                      checkins: $0.checkins, episodios: $0.episodios)
             },
             eventos: todos(XPEvent.self).map {
                 .init(date: $0.date, amount: $0.amount, areaRaw: $0.areaRaw, reason: $0.reason,
@@ -206,6 +206,7 @@ enum Respaldo {
             x.minutoRecordatorio = v.minutoRecordatorio ?? 0
             x.ganasResistidas = v.ganasResistidas ?? 0
             x.checkins = v.checkins ?? ""
+            x.episodios = v.episodios ?? ""
             context.insert(x)
         }
         for e in r.eventos {

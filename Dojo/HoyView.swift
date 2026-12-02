@@ -55,6 +55,23 @@ struct HoyView: View {
                                                      vicios: vicios, progreso: p))
 
                     NavigationLink {
+                        PlanMananaView()
+                    } label: {
+                        Tarjeta {
+                            HStack(spacing: 14) {
+                                Image(systemName: "calendar.badge.plus").font(.title2).foregroundStyle(Tema.dorado).frame(width: 36)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("Planificar mañana").font(.headline).foregroundStyle(.white)
+                                    Text("El Sensei arma tu día; lo que anotes hoy vale el 100%").font(.caption).foregroundStyle(Tema.tenue)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(Tema.tenue)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+
+                    NavigationLink {
                         DeporteView()
                     } label: {
                         Tarjeta {

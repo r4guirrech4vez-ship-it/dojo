@@ -32,12 +32,12 @@ struct AccesosModulos: View {
                                 Image(systemName: a.icono).font(.title3).foregroundStyle(a.color)
                             }
                             .frame(width: 58, height: 58)
-                            .girable3D(maximo: 25)
                             Text(a.id).font(.caption2.weight(.medium)).foregroundStyle(.white)
                         }
                         .frame(width: 74)
+                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(Presion3D())
                 }
             }
             .padding(.vertical, 4)
@@ -982,6 +982,18 @@ struct MedallaLogro: View {
 }
 
 // MARK: - Piezas comunes
+
+/// Botón que se hunde e inclina en 3D al tocarlo, sin quitarle el toque a la navegación.
+struct Presion3D: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.9 : 1)
+            .rotation3DEffect(.degrees(configuration.isPressed ? 18 : 0), axis: (x: 1, y: 0, z: 0), perspective: 0.6)
+            .brightness(configuration.isPressed ? 0.15 : 0)
+            .animation(.spring(response: 0.3, dampingFraction: 0.5), value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed)
+    }
+}
 
 struct AnilloMeta: View {
     let valor: Double

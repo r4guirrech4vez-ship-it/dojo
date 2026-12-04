@@ -142,9 +142,12 @@ struct AnilloXP: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.37)
                         .contentTransition(.numericText())
-                    Text("XP de hoy")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.white)
+                    HStack(spacing: 4) {
+                        Text("XP de hoy")
+                        Image(systemName: "chevron.right").font(.caption2)
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white)
                     Text("Meta \(Game.metaDiaria)")
                         .font(.caption)
                         .foregroundStyle(Tema.tenue)

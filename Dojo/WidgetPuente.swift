@@ -10,7 +10,8 @@ extension Game {
         let tareas = (try? context.fetch(FetchDescriptor<TaskItem>())) ?? []
         let vicios = ((try? context.fetch(FetchDescriptor<Vice>())) ?? []).filter { !$0.archivado }
         let inicio = Date(timeIntervalSince1970: UserDefaults.standard.double(forKey: "inicio"))
-        let p = progreso(events: eventos, inicio: inicio)
+        let ahora = Date()
+        let p = progreso(events: eventos, inicio: inicio, ahora: ahora)
         let rango = Rango(indice: UserDefaults.standard.integer(forKey: "rango"))
         let pendientes = tareas
             .filter { $0.pendiente && ($0.dueDate.map { Calendar.current.isDateInToday($0) || $0 < Date() } ?? true) }

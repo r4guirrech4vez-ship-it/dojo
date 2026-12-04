@@ -148,10 +148,15 @@ struct EditarIdentidadView: View {
 // MARK: - XP día por día (para ver de dónde sale cada punto)
 
 struct XPPorDiaView: View {
+    var dia: Date? = nil
+
     @Query(sort: \XPEvent.date, order: .reverse) private var eventos: [XPEvent]
 
     private var dias: [(Date, [XPEvent])] {
         let cal = Calendar.current
+        if let dia {
+            return [(cal.startOfDay(for: dia), eventos.filter { cal.isDate($0.date, inSameDayAs: dia) })]
+        }
         let grupos = Dictionary(grouping: eventos) { cal.startOfDay(for: $0.date) }
         return grupos.keys.sorted(by: >).prefix(30).map { ($0, grupos[$0] ?? []) }
     }
@@ -161,6 +166,9 @@ struct XPPorDiaView: View {
             ForEach(dias, id: \.0) { par in
                 let total = par.1.reduce(0) { $0 + $1.amount }
                 Section {
+                    if par.1.isEmpty {
+                        Text("Sin movimientos de XP en esta fecha.").foregroundStyle(Tema.tenue)
+                    }
                     ForEach(par.1) { e in
                         HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: 2) {
@@ -187,7 +195,7 @@ struct XPPorDiaView: View {
         }
         .scrollContentBackground(.hidden)
         .background(FondoAnimado())
-        .navigationTitle("XP por día")
+        .navigationTitle(dia == nil ? "XP por día" : "Movimientos de XP")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

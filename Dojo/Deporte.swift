@@ -707,17 +707,18 @@ struct EntrenarView: View {
         guard let inicio else { return }
         guardando = true
         guardarMarcas()
-        let minutos = min(960, max(1, Int(Date().timeIntervalSince(inicio) / 60)))
+        let fecha = Date()
+        let minutos = min(960, max(1, Int(fecha.timeIntervalSince(inicio) / 60)))
         let gi = gpsInicio
         Task { @MainActor in
             let fin = await Ubicador.shared.ubicacionActual()
             Game.registrarTiempo(.deporte, minutos: minutos,
                                  nota: "Entreno: \(plan.nombre) (\(seriesHechas)/\(totalSeries) series)",
-                                 fecha: Date(), comprobado: true,
+                                 fecha: fecha, comprobado: true,
                                  latInicio: gi?.lat, lonInicio: gi?.lon, lugarInicio: gi?.lugar ?? "",
                                  latFin: fin?.coordinate.latitude, lonFin: fin?.coordinate.longitude,
                                  lugarFin: fin.map { Lugares.nombre(para: $0, en: lugares) } ?? "",
-                                 en: context)
+                                 inicioMedido: inicio, en: context)
             Entrenador.marcar(gruposHechos)
             guardando = false
             terminado = true

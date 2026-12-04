@@ -117,8 +117,7 @@ enum Game {
     static let xpPorDiaLimpio = 15
     static let castigoRecaida = 200
 
-    static func xpPorDia(_ events: [XPEvent]) -> [Date: Int] {
-        let cal = Calendar.current
+    static func xpPorDia(_ events: [XPEvent], calendario cal: Calendar = .current) -> [Date: Int] {
         var mapa: [Date: Int] = [:]
         for e in events {
             mapa[cal.startOfDay(for: e.date), default: 0] += e.amount
@@ -126,10 +125,10 @@ enum Game {
         return mapa
     }
 
-    static func progreso(events: [XPEvent], inicio: Date) -> Progreso {
+    static func progreso(events: [XPEvent], inicio: Date, ahora: Date = Date()) -> Progreso {
         let cal = Calendar.current
-        let hoy = cal.startOfDay(for: Date())
-        let porDia = xpPorDia(events)
+        let hoy = cal.startOfDay(for: ahora)
+        let porDia = xpPorDia(events, calendario: cal)
 
         var p = Progreso()
         p.xpTotal = max(0, events.reduce(0) { $0 + $1.amount })
@@ -247,23 +246,33 @@ enum Game {
                                 comprobado: Bool = false,
                                 latInicio: Double? = nil, lonInicio: Double? = nil, lugarInicio: String = "",
                                 latFin: Double? = nil, lonFin: Double? = nil, lugarFin: String = "",
-                                evidenciaExterna: Bool = false,
+                                evidenciaExterna: Bool = false, inicioMedido: Date? = nil,
                                 en context: ModelContext) {
-        let entry = TimeEntry(categoria: categoria, date: fecha, minutes: minutos, note: nota, verified: comprobado)
-        entry.latInicio = latInicio
-        entry.lonInicio = lonInicio
-        entry.lugarInicio = lugarInicio
-        entry.latFin = latFin
-        entry.lonFin = lonFin
-        entry.lugarFin = lugarFin
-        entry.xpOtorgada = entry.xp
-        context.insert(entry)
-        if entry.xp != 0 {
-            let conEvidencia = comprobado && (entry.conGPS || evidenciaExterna)
-            var texto = "\(categoria.nombre): \(Formato.duracion(minutos))"
-            if comprobado { texto += conEvidencia ? " (cronometrado con GPS)" : " (cronometrado sin GPS)" }
-            context.insert(XPEvent(amount: entry.xp, area: categoria.area, reason: texto, date: fecha,
-                                   evidencia: conEvidencia ? .comprobada : .sin))
+        let tramos: [JornadaXP.Tramo]
+        if comprobado, let inicioMedido {
+            tramos = JornadaXP.tramos(desde: inicioMedido, hasta: fecha, minutos: minutos,
+                                      xpPorHora: categoria.xpPorHora)
+        } else {
+            tramos = [JornadaXP.Tramo(fecha: fecha, minutos: minutos, xp: 0)]
+        }
+        for tramo in tramos {
+            let entry = TimeEntry(categoria: categoria, date: tramo.fecha, minutes: tramo.minutos,
+                                  note: nota, verified: comprobado)
+            entry.latInicio = latInicio
+            entry.lonInicio = lonInicio
+            entry.latFin = latFin
+            entry.lonFin = lonFin
+            entry.lugarInicio = lugarInicio
+            entry.lugarFin = lugarFin
+            entry.xpOtorgada = comprobado && inicioMedido != nil ? tramo.xp : entry.xp
+            context.insert(entry)
+            if entry.xpOtorgada != 0 {
+                let conEvidencia = comprobado && (entry.conGPS || evidenciaExterna)
+                var texto = "\(categoria.nombre): \(Formato.duracion(tramo.minutos))"
+                if comprobado { texto += conEvidencia ? " (cronometrado con GPS)" : " (cronometrado sin GPS)" }
+                context.insert(XPEvent(amount: entry.xpOtorgada, area: categoria.area, reason: texto,
+                                       date: tramo.fecha, evidencia: conEvidencia ? .comprobada : .sin))
+            }
         }
         try? context.save()
     }
@@ -407,7 +416,7 @@ enum Game {
                 .reduce(0) { $0 + $1.minutes })
             let horas = max(0, (minutosDisponibles(el: dia) - minutos) / 60 - horasTolerancia)
             if horas > 0 {
-                let fechaAsiento = cal.date(byAdding: .minute, value: 1439, to: dia) ?? dia
+                let fechaAsiento = JornadaXP.finContable(del: dia, calendario: cal)
                 context.insert(XPEvent(amount: -castigoHoraSinRegistro * horas, area: .disciplina,
                                        reason: "Cierre del \(dia.formatted(date: .abbreviated, time: .omitted)): \(horas) h sin registrar",
                                        date: fechaAsiento, evidencia: .neutra))
@@ -475,10 +484,9 @@ enum Game {
                                    date: e.date, evidencia: .neutra, esCorreccion: true))
             let diaEvento = cal.startOfDay(for: e.date)
             for i in 1...dias {
-                guard let d = cal.date(byAdding: .day, value: -i, to: diaEvento),
-                      let fecha = cal.date(byAdding: .minute, value: 1439, to: d) else { continue }
+                guard let d = cal.date(byAdding: .day, value: -i, to: diaEvento) else { continue }
                 context.insert(XPEvent(amount: xpPorDiaLimpio, area: .disciplina, reason: "Día limpio sin \(nombre)",
-                                       date: fecha, evidencia: .neutra, esCorreccion: true))
+                                       date: JornadaXP.finContable(del: d, calendario: cal), evidencia: .neutra, esCorreccion: true))
             }
         }
         try? context.save()
@@ -488,7 +496,9 @@ enum Game {
     @MainActor
     static func xpDeHoy(en context: ModelContext) -> Int {
         let eventos = (try? context.fetch(FetchDescriptor<XPEvent>())) ?? []
-        return eventos.filter { Calendar.current.isDateInToday($0.date) }.reduce(0) { $0 + $1.amount }
+        let ahora = Date()
+        let calendario = Calendar.current
+        return eventos.filter { calendario.isDate($0.date, inSameDayAs: ahora) }.reduce(0) { $0 + $1.amount }
     }
 
     /// Minutos registrados (no anulados) en el día de `fecha`.

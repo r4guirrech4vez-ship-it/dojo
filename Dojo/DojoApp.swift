@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UIKit
 
 @main
 struct DojoApp: App {
@@ -32,10 +33,11 @@ struct ContentView: View {
     @Query private var vicios: [Vice]
     @State private var vieneDeFondo = false
     @State private var pestana = PestanaDojo.hoy
+    @State private var fechaActual = Date()
 
     var body: some View {
         TabView(selection: $pestana) {
-            HoyView(alVerTareas: { pestana = .tareas })
+            HoyView(fechaActual: fechaActual, alVerTareas: { pestana = .tareas })
                 .tabItem { Label("Hoy", systemImage: pestana == .hoy ? "house.fill" : "house") }
                 .tag(PestanaDojo.hoy)
             TareasView()
@@ -52,6 +54,7 @@ struct ContentView: View {
                 .tag(PestanaDojo.casa)
         }
         .onAppear {
+            fechaActual = Date()
             Candado.shared.bloquear()
             Candado.shared.desbloquear()
             Notifier.programarCierreDiario()
@@ -71,6 +74,10 @@ struct ContentView: View {
             Game.actualizarWidgets(en: context)
             Notifier.programarPeligro(xpHoy: Game.xpDeHoy(en: context))
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            fechaActual = Date()
+            Game.actualizarWidgets(en: context)
+        }
         .onChange(of: scenePhase) { _, nueva in
             if nueva == .background {
                 Game.actualizarWidgets(en: context)
@@ -84,6 +91,7 @@ struct ContentView: View {
                 Candado.shared.desbloquear()
             }
             if nueva == .active {
+                fechaActual = Date()
                 Task { @MainActor in await Salud.importar(en: context) }
                 Game.cerrarVencidas(en: context)
                 Game.reponerAvisos(en: context)

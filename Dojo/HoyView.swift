@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct HoyView: View {
+    let fechaActual: Date
     let alVerTareas: () -> Void
     @Environment(\.modelContext) private var context
     @AppStorage("perfilNombre") private var nombrePerfil = ""
@@ -20,7 +21,7 @@ struct HoyView: View {
     @State private var tareaACompletar: TaskItem?
 
     private var progreso: Progreso {
-        Game.progreso(events: eventos, inicio: Date(timeIntervalSince1970: inicio))
+        Game.progreso(events: eventos, inicio: Date(timeIntervalSince1970: inicio), ahora: fechaActual)
     }
 
     private var rango: Rango { Rango(indice: rangoGuardado) }
@@ -101,8 +102,15 @@ struct HoyView: View {
         VStack(spacing: 10) {
             encabezado(p)
             cinturonActual
-            AnilloXP(xpHoy: p.xpHoy)
-                .padding(.vertical, 10)
+            NavigationLink {
+                XPPorDiaView(dia: fechaActual)
+            } label: {
+                AnilloXP(xpHoy: p.xpHoy)
+                    .padding(.vertical, 10)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Ver movimientos del día")
             HStack(spacing: 4) {
                 datoPortada("\(p.racha)", titulo: "Racha", arte: "EstadisticaRacha")
                 datoPortada(Formato.numero(p.xpTotal), titulo: "XP total", arte: "EstadisticaXP")

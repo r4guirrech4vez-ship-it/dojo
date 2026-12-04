@@ -33,13 +33,16 @@ enum Sesion {
     @MainActor @discardableResult
     static func terminar(latFin: Double?, lonFin: Double?, lugarFin: String, en context: ModelContext) -> Int {
         guard activa else { return 0 }
-        let minutos = min(960, max(1, Int(Date().timeIntervalSince(inicio) / 60)))
+        let inicioMedido = inicio
+        let fecha = Date()
+        let minutos = min(960, max(1, Int(fecha.timeIntervalSince(inicioMedido) / 60)))
         let lat = d.double(forKey: "sesionLat"), lon = d.double(forKey: "sesionLon")
         Game.registrarTiempo(categoria, minutos: minutos, nota: lugarAuto.isEmpty ? "Cronometrado" : "Automático en \(lugarAuto)",
-                             fecha: Date(), comprobado: true,
+                             fecha: fecha, comprobado: true,
                              latInicio: lat == 999 ? nil : lat, lonInicio: lon == 999 ? nil : lon,
                              lugarInicio: d.string(forKey: "sesionLugar") ?? "",
-                             latFin: latFin, lonFin: lonFin, lugarFin: lugarFin, en: context)
+                             latFin: latFin, lonFin: lonFin, lugarFin: lugarFin,
+                             inicioMedido: inicioMedido, en: context)
         descartar()
         return minutos
     }

@@ -3,48 +3,23 @@ import SwiftData
 import Charts
 import CoreLocation
 
-// MARK: - Fondo con luces en movimiento
+// MARK: - Fondo de tatami
 
 struct FondoAnimado: View {
     var color: Color = Tema.dorado
-    @State private var mover = false
-    @ObservedObject private var inc = Inclinacion.shared
 
     var body: some View {
         ZStack {
             Tema.fondo
-            VStack {
-                Spacer()
-                TatamiPerspectiva(color: color)
-                    .frame(height: 420)
-                    .offset(x: inc.x * 14)
-            }
-            BrasasDojo(color: color)
-                .offset(x: inc.x * -22, y: inc.y * -12)
-            Circle()
-                .fill(color.opacity(0.26))
-                .frame(width: 340, height: 340)
-                .blur(radius: 100)
-                .offset(x: mover ? 130 : -130, y: mover ? -300 : -200)
-            Circle()
-                .fill(Color(red: 0.28, green: 0.36, blue: 0.98).opacity(0.28))
-                .frame(width: 380, height: 380)
-                .blur(radius: 120)
-                .offset(x: mover ? -150 : 110, y: mover ? 300 : 210)
-            Circle()
-                .fill(Color(red: 0.70, green: 0.30, blue: 0.95).opacity(0.14))
-                .frame(width: 260, height: 260)
-                .blur(radius: 100)
-                .offset(x: mover ? 90 : -60, y: mover ? 40 : -40)
+            RadialGradient(colors: [color.opacity(0.26), .clear],
+                           center: UnitPoint(x: 0.15, y: 0.22), startRadius: 10, endRadius: 280)
+            RadialGradient(colors: [Color(red: 0.28, green: 0.36, blue: 0.98).opacity(0.25), .clear],
+                           center: UnitPoint(x: 0.81, y: 0.79), startRadius: 10, endRadius: 260)
+            TatamiPerspectiva(color: color)
+                .frame(height: 420)
+                .frame(maxHeight: .infinity, alignment: .bottom)
         }
         .ignoresSafeArea()
-        .onAppear {
-            Inclinacion.shared.empezar()
-            withAnimation(.easeInOut(duration: 10).repeatForever(autoreverses: true)) {
-                mover = true
-            }
-        }
-        .onDisappear { Inclinacion.shared.parar() }
     }
 }
 
@@ -53,19 +28,27 @@ struct FondoAnimado: View {
 struct AnilloXP: View {
     let xpHoy: Int
 
-    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-    @Environment(\.scenePhase) private var fase
+    @Environment(\.movimientoAmbientalDojo) private var movimiento
     @ScaledMetric(relativeTo: .largeTitle) private var tamano: CGFloat = 172
     @State private var celebracion = 0
-    @State private var visible = false
+    @State private var enPantalla = true
 
     private var avance: Double {
         min(1, Double(max(0, xpHoy)) / Double(Game.metaDiaria))
     }
 
     private var cumplido: Bool { xpHoy >= Game.metaDiaria }
+    private var anima: Bool { movimiento && enPantalla }
 
     var body: some View {
+        if #available(iOS 18.0, *) {
+            anillo.onScrollVisibilityChange(threshold: 0.35) { enPantalla = $0 }
+        } else {
+            anillo
+        }
+    }
+
+    private var anillo: some View {
         let lado = min(tamano, 220)
         let arco = Circle().trim(from: 0, to: avance)
         let luz = AngularGradient(stops: [
@@ -110,10 +93,7 @@ struct AnilloXP: View {
                 .rotationEffect(.degrees(-90))
                 .opacity(avance == 0 ? 0 : 1)
 
-                ReflejoAnilloXP(activo: visible && fase == .active && !reducirMovimiento)
-
-                ParticulasAnillo(avance: avance)
-                    .padding(-26)
+                EfectosAnilloXP(xpHoy: xpHoy, avance: avance, activo: anima)
 
                 ZStack {
                     Capsule().fill(Tema.luzOro).frame(width: 28, height: 1.5)
@@ -126,7 +106,7 @@ struct AnilloXP: View {
                 .opacity(avance == 0 ? 0 : 1)
                 .accessibilityHidden(true)
 
-                if !reducirMovimiento {
+                if anima {
                     CelebracionXP(disparo: celebracion)
                 }
 
@@ -165,11 +145,9 @@ struct AnilloXP: View {
                     .background(Tema.fondo, in: Capsule())
             }
         }
-        .animation(reducirMovimiento ? nil : .spring(response: 0.65, dampingFraction: 0.79), value: xpHoy)
-        .onAppear { visible = true }
-        .onDisappear { visible = false }
+        .animation(anima ? .spring(response: 0.65, dampingFraction: 0.79) : nil, value: xpHoy)
         .onChange(of: cumplido) { anterior, actual in
-            if !anterior && actual && !reducirMovimiento { celebracion += 1 }
+            if !anterior && actual && anima { celebracion += 1 }
         }
         .sensoryFeedback(trigger: xpHoy) { anterior, actual in
             guard actual > anterior else { return nil }

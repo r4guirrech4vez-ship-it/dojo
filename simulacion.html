@@ -122,11 +122,12 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--luz);outline-offset
 .xp-metal{position:absolute;inset:-11%;width:122%;height:122%;pointer-events:none;opacity:var(--forge)}
 .xp-emblem{display:block;width:16px;height:16px;object-fit:contain;margin:0 auto 2px}
 .ringw svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform:rotate(-90deg)}
-.xp-reflection{position:absolute;inset:-12px;border-radius:50%;pointer-events:none;
+.xp-reflection{position:absolute;inset:-12px;border-radius:50%;pointer-events:none;opacity:0;
   background:conic-gradient(from 5deg,transparent 0 16deg,#ffc3618c 34deg,#fff0bd 51deg,transparent 62deg);
   mask-image:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));
-  filter:drop-shadow(0 0 7px #f8ba6b);animation:xp-orbit 7s linear infinite}
-@keyframes xp-orbit{to{transform:rotate(1turn)}}
+  filter:drop-shadow(0 0 7px #f8ba6b)}
+.ringw.ignite .xp-reflection{animation:xp-orbit 1.8s ease-out}
+@keyframes xp-orbit{0%{transform:rotate(-85deg)}15%{opacity:1}100%{transform:rotate(131deg)}}
 .ringc{z-index:1;text-align:center}
 .ringc .num{font-size:58px;line-height:1.02;font-weight:770;color:var(--luz);text-shadow:0 1px 15px #ffbd5640}
 .ringw.gain .num{animation:xp-gain .55s ease-out}
@@ -142,9 +143,9 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--luz);outline-offset
 .ringc p{font-size:13px;color:var(--tenue)}
 .xp .result{margin-top:13px;font-weight:650;font-size:13px;background:var(--obsidiana);border-radius:30px;padding:4px 10px}
 .spark{position:absolute;z-index:1;width:var(--s);height:var(--s);border-radius:50%;background:var(--luz);
-  box-shadow:0 0 7px 1px #ffb345;opacity:var(--alpha);pointer-events:none;
-  animation:twinkle 2.8s var(--delay) ease-in-out 2 alternate}
-@keyframes twinkle{to{opacity:calc(var(--alpha) * .44);transform:translate(2px,-2px)}}
+  box-shadow:0 0 7px 1px #ffb345;opacity:var(--alpha);pointer-events:none}
+.ringw.ignite .spark:nth-of-type(4n){animation:twinkle 1.4s var(--delay) ease-in-out}
+@keyframes twinkle{50%{opacity:calc(var(--alpha) * .44);transform:translate(2px,-2px)}}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 12px;padding:9px 4px}
 .stat{text-align:center;min-width:0;padding:2px}
 .stat img{display:block;width:26px;height:26px;object-fit:contain;margin:auto;filter:drop-shadow(0 2px 5px #bc763985)}
@@ -296,8 +297,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--luz);outline-offset
 .time-live{background:linear-gradient(143deg,#2a2118,#12100e 61%);animation:time-in .26s ease-out}
 @keyframes time-in{from{opacity:.6;transform:translateY(4px)}}
 .time-indicator{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--jade);
-  box-shadow:0 0 6px var(--jade);animation:time-pulse 1.16s ease-in-out infinite alternate}
-@keyframes time-pulse{to{opacity:.38}}
+  box-shadow:0 0 6px var(--jade)}
 .time-instrument{display:flex;align-items:center;gap:12px;padding:12px 10px;margin:12px 0;background:#0a0908;
   border:1px solid var(--borde);border-radius:13px}
 .time-instrument .timer{margin:0;font-size:clamp(28px,9vw,41px);line-height:1.05;color:var(--luz)}
@@ -308,8 +308,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--luz);outline-offset
   transform:translate(-50%,-50%);background:var(--champan);border-radius:50%}
 .time-tick,.time-needle{position:absolute;left:calc(50% - 1px);top:50%;width:2px;transform-origin:50% 0}
 .time-tick{height:23px;transform:rotate(var(--a));background:linear-gradient(transparent 79%,#d2a670 79%)}
-.time-needle{height:15px;background:var(--luz);animation:time-turn 12s steps(12) infinite}
-@keyframes time-turn{to{transform:rotate(1turn)}}
+.time-needle{height:15px;background:var(--luz);transform:rotate(25deg)}
 @media(max-width:430px){.phone{height:100dvh}.tabs{height:calc(66px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}.scr{bottom:calc(66px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.xp-wave,.xp-reflection{display:none}}
 </style>
@@ -360,26 +359,40 @@ function openT(i){S.open=S.open==i?-1:i;S.foto=0;S.gps=0;S.err='';render()}
 function conf(i){const t=S.t[i];if(!S.foto){S.err='Toma la foto de evidencia primero';return render()}if(t.lug&&!S.gps){S.err='Verifica tu ubicación primero';return render()}t.d=1;S.open=-1;gain(val(t),'comprobado')}
 function decl(i){const t=S.t[i];t.d=2;S.open=-1;gain(Math.round(val(t)*.25),'sin comprobar')}
 let iv;
-function start(){S.ses={m:0};render();iv=setInterval(()=>{S.ses.m+=5;const e=document.getElementById('tm');if(e)e.textContent=dur(S.ses.m);const x=document.getElementById('tx');if(x)x.textContent='+'+Math.round(CT[S.cat][1]*S.ses.m/60)+' XP'},1000)}
-function stop(){clearInterval(iv);const m=S.ses.m;S.ses=null;if(m<15){toast('Sesión mínima: 15 minutos');return render()}gain(Math.round(CT[S.cat][1]*m/60),CT[S.cat][0].toLowerCase()+' cronometrado')}
+const minutosDeSesion=()=>Math.max(0, Math.floor((Date.now()-S.ses.inicio)/1000))*5;
+function start(){S.ses={inicio:Date.now()};render()}
+function stop(){const m=minutosDeSesion();S.ses=null;if(m<15){toast('Sesión mínima: 15 minutos');return render()}gain(Math.round(CT[S.cat][1]*m/60),CT[S.cat][0].toLowerCase()+' cronometrado')}
+function actualizarCronometro(){
+  const m=minutosDeSesion();
+  document.getElementById('tm').textContent=dur(m);
+  document.getElementById('tx').textContent='+'+Math.round(CT[S.cat][1]*m/60)+' XP';
+}
+function sincronizarCronometro(){
+  clearInterval(iv);
+  if(S.ses && S.tab==='sesion' && !document.hidden){
+    actualizarCronometro();
+    iv=setInterval(actualizarCronometro,1000);
+  }
+}
 const dur=m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+':00';
 const bar=(p,c)=>`<div class="bar"><i style="width:${Math.round(Math.min(1,Math.max(0,p))*100)}%;background:${c}"></i></div>`;
-function ring(previousXP) {
+function ring(previousXP, entering) {
   const fraction = Math.min(1, Math.max(0, S.hoy) / 100);
   const before = Math.min(1, Math.max(0, previousXP) / 100);
-  const gains = S.hoy > previousXP;
-  const celebrates = before < 1 && fraction === 1;
+  const gains = !document.hidden && S.hoy > previousXP;
+  const celebrates = gains && before < 1 && fraction === 1;
+  const animate = gains || (entering && !document.hidden);
   const circumference = 2 * Math.PI * 101;
   const sparks = Array.from({ length: 48 }, (_, i) => {
     const angle = i * 2.39996;
     const distance = 49 + (i * 37 % 23) * 0.55;
     const turn = (angle / (2 * Math.PI) + .25) % 1;
     const alpha = fraction > 0 && turn <= fraction ? .91 : .42;
-    return `<i class="spark" aria-hidden="true" style="left:${50 + Math.cos(angle) * distance}%;top:${50 + Math.sin(angle) * distance}%;--delay:-${i % 7 * .48}s;--s:${i % 5 === 0 ? 3 : 1.5}px;--alpha:${alpha}"></i>`;
+    return `<i class="spark" aria-hidden="true" style="left:${50 + Math.cos(angle) * distance}%;top:${50 + Math.sin(angle) * distance}%;--delay:${i % 7 * .06}s;--s:${i % 5 === 0 ? 3 : 1.5}px;--alpha:${alpha}"></i>`;
   }).join('');
   const dash = `stroke-dasharray="${circumference}" stroke-dashoffset="${circumference * (1 - fraction)}"`;
   return `<div class="xp">
-    <div class="ringw ${gains ? 'gain' : ''} ${celebrates ? 'celebrates' : ''}"
+    <div class="ringw ${animate ? 'ignite' : ''} ${gains ? 'gain' : ''} ${celebrates ? 'celebrates' : ''}"
       style="--forge:${.30+fraction*.62};--dash-before:${circumference * (1 - before)};--angle-before:${before * 360}deg;--angle:${fraction * 360}deg">
       <img class="xp-metal" src="${catalog}/AroXPCinematico.imageset/Aro.png" alt="">
       <svg viewBox="0 0 210 210" aria-hidden="true">
@@ -642,7 +655,7 @@ function logrosDemo(){
   ];
 }
 const V={
-hoy(previousXP){return `<section class="hero" aria-label="Hoy">
+hoy(previousXP, entering){return `<section class="hero" aria-label="Hoy">
   <img class="scene-front" src="${catalog}/SakuraPrimerPlano.imageset/Sakura.png" alt="">
   <div class="scene-embers" aria-hidden="true">${Array.from({length:16}, (_, i) =>
     `<i style="left:${(i * 41 + 7) % 101}%;top:${(i * 29) % 99}%;--size:${i % 4 === 0 ? 3.5 : 1.6}px"></i>`).join('')}</div>
@@ -651,7 +664,7 @@ hoy(previousXP){return `<section class="hero" aria-label="Hoy">
     <div><h1>Oss</h1><p>Día 12 en el camino</p></div>
   </header>
   <a class="card emphasis rank" href="#requisitos" aria-label="Cinturón Blanco · Requisitos de ascenso"><span class="belt"><img src="${beltWhite}" alt=""><span class="belt-band" aria-hidden="true"></span></span><div><b>Cinturón Blanco</b><span class="mu">Siguiente: Cinturón Blanco · 1 grado</span></div><span class="chevron" aria-hidden="true">›</span></a>
-  ${ring(previousXP)}
+  ${ring(previousXP, entering)}
   <div class="stats">
     <div class="stat"><img src="${statArt('Racha')}" alt=""><b class="num">${S.racha}</b><span class="mu">Racha</span></div>
     <div class="stat"><img src="${statArt('XP')}" alt=""><b class="num">${f(S.xp)}</b><span class="mu">XP total</span></div>
@@ -777,18 +790,21 @@ logros(){
 sesion(){
   const [actividad,xpHora,lugar]=CT[S.cat];
   const imagen=portada('Tiempo','Tiempo',`<p class="mu">${S.ses?'Tu sesión está en curso':'Cronómetro de sesión'}</p>`);
-  if(S.ses) return `${imagen}
+  if(S.ses) {
+    const minutos=minutosDeSesion();
+    return `${imagen}
     <section class="card emphasis time-card time-live">
       <div class="row"><span class="time-indicator" aria-hidden="true"></span><strong class="green">En curso</strong>
         <span class="sp"></span><b>${actividad}</b></div>
       <div class="time-instrument">${esferaDemo()}<div>
-        <div class="timer" id="tm">${dur(S.ses.m)}</div>
-        <p class="mu">${xpHora} XP por hora · <strong class="gold" id="tx">+${Math.round(xpHora*S.ses.m/60)} XP</strong></p>
+        <div class="timer" id="tm">${dur(minutos)}</div>
+        <p class="mu">${xpHora} XP por hora · <strong class="gold" id="tx">+${Math.round(xpHora*minutos/60)} XP</strong></p>
       </div></div>
       <p class="mu" style="margin-bottom:12px">Ubicación verificada al inicio</p>
       <button class="btn r w" onclick="stop()">Terminar y verificar salida</button>
     </section>
     <p class="mu">En esta simulación 1 segundo equivale a 5 minutos. En la app corre en tiempo real.</p>`;
+  }
   return `${imagen}
     <section class="card module-card time-card"><h2>Sesión en vivo</h2>
       <p class="mu" style="margin-bottom:9px">Actividad</p>
@@ -813,7 +829,28 @@ perfil(){
       <p class="mu" style="margin-top:10px">La línea punteada es la meta de 100 XP.</p></section>`;
 }};
 const TB=[['hoy','Hoy'],['tareas','Tareas'],['sesion','Sesión'],['perfil','Perfil']];
-function render(previousXP=S.hoy){const active=['jiu','logros','plazos'].includes(S.tab)?'hoy':S.tab;document.getElementById('scr').innerHTML=V[S.tab](previousXP);document.getElementById('tabs').innerHTML=TB.map(t=>`<button class="${active===t[0]?'on':''}" onclick="go('${t[0]}')" ${active===t[0]?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[t[0]]}</svg>${t[1]}</button>`).join('')}
+let pestanaRenderizada;
+function detenerEfectosXP(anillo){
+  anillo?.classList.remove('ignite','gain','celebrates');
+}
+const observarAnillo=new IntersectionObserver(([entrada])=>{
+  if(entrada.intersectionRatio<.35) detenerEfectosXP(entrada.target);
+},{root:document.getElementById('scr'),threshold:.35});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) detenerEfectosXP(document.querySelector('.ringw'));
+  sincronizarCronometro();
+});
+function render(previousXP=S.hoy){
+  const active=['jiu','logros','plazos'].includes(S.tab)?'hoy':S.tab;
+  const pantalla=document.getElementById('scr');
+  pantalla.innerHTML=V[S.tab](previousXP,S.tab!==pestanaRenderizada);
+  pestanaRenderizada=S.tab;
+  observarAnillo.disconnect();
+  const anillo=pantalla.querySelector('.ringw.ignite');
+  if(anillo) observarAnillo.observe(anillo);
+  document.getElementById('tabs').innerHTML=TB.map(t=>`<button class="${active===t[0]?'on':''}" onclick="go('${t[0]}')" ${active===t[0]?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[t[0]]}</svg>${t[1]}</button>`).join('');
+  sincronizarCronometro();
+}
 render();
 </script>
 </body>

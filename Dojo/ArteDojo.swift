@@ -2,10 +2,10 @@ import SwiftUI
 
 struct EscenarioDojo: View {
     var cinematico = false
-    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+    @Environment(\.movimientoAmbientalDojo) private var movimiento
 
     var body: some View {
-        let mueve = cinematico && !reducirMovimiento
+        let mueve = cinematico && movimiento
         GeometryReader { marco in
             ZStack(alignment: .topTrailing) {
                 Image(cinematico ? "PortadaHoyCinematica" : "DojoAtardecer")
@@ -90,34 +90,44 @@ struct MedallonDojo: View {
     }
 }
 
-// Solo el halo decorativo se redibuja en el tiempo. El progreso y la cifra son SwiftUI.
-struct ParticulasAnillo: View {
+struct EfectosAnilloXP: View {
+    let xpHoy: Int
     let avance: Double
-    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-    @Environment(\.scenePhase) private var fase
-    @State private var animando = false
+    let activo: Bool
+    @State private var inicio: Date?
+    private let duracion = 1.8
 
     var body: some View {
         Group {
-            if reducirMovimiento {
-                chispas(tiempo: 0)
-            } else {
-                TimelineView(.animation(minimumInterval: 1.0 / 24, paused: fase != .active || !animando)) { contexto in
-                    chispas(tiempo: contexto.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 120))
+            if activo, let inicio {
+                TimelineView(.animation(minimumInterval: 1.0 / 20)) { contexto in
+                    let tiempo = max(0, contexto.date.timeIntervalSince(inicio))
+                    ZStack {
+                        chispas(tiempo: tiempo * max(0, 1 - tiempo / duracion))
+                            .padding(-26)
+                        reflejo
+                            .rotationEffect(.degrees(-85 + tiempo * 120))
+                            .opacity(max(0, min(1, tiempo * 8, (duracion - tiempo) * 3)))
+                    }
                 }
+            } else {
+                chispas(tiempo: 0).padding(-26)
             }
         }
-        .task(id: avance) {
-            guard !reducirMovimiento else { return }
-            animando = true
+        .task(id: activo ? xpHoy : nil) {
+            guard activo else {
+                inicio = nil
+                return
+            }
+            inicio = Date()
             do {
-                try await Task.sleep(for: .seconds(2.4))
-                animando = false
+                try await Task.sleep(for: .seconds(duracion))
+                inicio = nil
             } catch {
-                // Un cambio de XP deja que la nueva tarea controle las partículas.
+                // La siguiente tarea controla su propia animación.
             }
         }
-        .onDisappear { animando = false }
+        .onDisappear { inicio = nil }
         .accessibilityHidden(true)
         .allowsHitTesting(false)
     }
@@ -144,30 +154,17 @@ struct ParticulasAnillo: View {
             }
         }
     }
-}
-
-struct ReflejoAnilloXP: View {
-    let activo: Bool
-
-    var body: some View {
-        if activo {
-            TimelineView(.animation(minimumInterval: 1.0 / 24)) { contexto in
-                let fase = contexto.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 7) / 7
-                Circle()
-                    .trim(from: 0, to: 0.17)
-                    .stroke(AngularGradient(stops: [
-                        .init(color: .clear, location: 0),
-                        .init(color: Tema.dorado.opacity(0.34), location: 0.09),
-                        .init(color: Tema.luzOro, location: 0.16),
-                        .init(color: .clear, location: 0.18)
-                    ], center: .center), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                    .rotationEffect(.degrees(fase * 360))
-                    .shadow(color: Tema.dorado.opacity(0.83), radius: 6)
-                    .padding(-9)
-            }
-            .accessibilityHidden(true)
-            .allowsHitTesting(false)
-        }
+    private var reflejo: some View {
+        Circle()
+            .trim(from: 0, to: 0.17)
+            .stroke(AngularGradient(stops: [
+                .init(color: .clear, location: 0),
+                .init(color: Tema.dorado.opacity(0.34), location: 0.09),
+                .init(color: Tema.luzOro, location: 0.16),
+                .init(color: .clear, location: 0.18)
+            ], center: .center), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+            .shadow(color: Tema.dorado.opacity(0.83), radius: 6)
+            .padding(-9)
     }
 }
 
@@ -235,45 +232,27 @@ struct PortadaModulo<Contenido: View>: View {
 }
 
 struct IndicadorSesion: View {
-    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-    @Environment(\.scenePhase) private var fase
-
-    private var punto: some View {
+    var body: some View {
         Circle()
             .fill(Tema.jade)
             .frame(width: 7, height: 7)
             .shadow(color: Tema.jade.opacity(0.72), radius: 4)
-    }
-
-    var body: some View {
-        Group {
-            if reducirMovimiento || fase != .active {
-                punto
-            } else {
-                punto.phaseAnimator([true, false]) { vista, encendido in
-                    vista.opacity(encendido ? 1 : 0.40)
-                } animation: { _ in
-                    .easeInOut(duration: 1.15)
-                }
-            }
-        }
-        .accessibilityHidden(true)
+            .accessibilityHidden(true)
     }
 }
 
 struct EsferaSesion: View {
     let inicio: Date
-    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-    @Environment(\.scenePhase) private var fase
+    @Environment(\.movimientoAmbientalDojo) private var movimiento
 
     var body: some View {
         Group {
-            if reducirMovimiento || fase != .active {
-                esfera(segundos: 0)
-            } else {
+            if movimiento {
                 TimelineView(.periodic(from: inicio, by: 1)) { contexto in
                     esfera(segundos: max(0, contexto.date.timeIntervalSince(inicio)))
                 }
+            } else {
+                esfera(segundos: 0)
             }
         }
         .accessibilityHidden(true)

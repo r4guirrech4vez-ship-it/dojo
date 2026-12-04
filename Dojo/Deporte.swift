@@ -364,7 +364,6 @@ struct FilaEjercicio: View {
 
 struct EjercicioView: View {
     let ejercicio: Ejercicio
-    @State private var animar = false
     @State private var contar: TipoConteo?
 
     var body: some View {
@@ -374,16 +373,11 @@ struct EjercicioView: View {
                     Circle()
                         .fill(ejercicio.grupo.color.opacity(0.18))
                         .frame(width: 170, height: 170)
-                        .scaleEffect(animar ? 1.06 : 0.94)
                     Image(systemName: ejercicio.grupo.icono)
                         .font(.system(size: 80))
                         .foregroundStyle(ejercicio.grupo.color)
-                        .symbolEffect(.bounce, value: animar)
                 }
                 .padding(.top, 8)
-                .onAppear {
-                    withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { animar = true }
-                }
 
                 HStack(spacing: 10) {
                     Dato(valor: ejercicio.grupo.nombre, titulo: "Grupo", icono: "scope", color: ejercicio.grupo.color)

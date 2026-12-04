@@ -98,3 +98,10 @@ La comparación muestra el antes a la izquierda y el después a la derecha. Chro
 ![Comparativa web de Hoy y Logros](fidelidad-hoy-y-logros.jpg)
 
 La comparativa muestra el antes a la izquierda y el después a la derecha, con los mismos datos de prueba entre columnas. Chromium verificó el arco de XP parcial y completo, la celebración, Reducir movimiento, los requisitos del cinturón, los detalles de medallas, los retos y cinco anchos.
+
+## Consumo de batería
+
+- Los fondos de tatami se dibujan en reposo y dejaron de consultar el sensor de movimiento. En Hoy, el paralaje de la escena se activa al desplazar la pantalla.
+- El reflejo y las partículas del anillo usan un solo ciclo de hasta 1,8 segundos a 20 fps cuando aparece el anillo o cambia la XP. En iOS 18 o posterior se detiene al sacar el anillo de pantalla. Ahorro de batería, Reducir movimiento y el segundo plano dejan el anillo estático.
+- La ceremonia mantiene su entrada y estallido. Las partículas se retiran después de cuatro segundos. El indicador de sesión es fijo y el reloj digital sigue mostrando el tiempo real con Ahorro de batería.
+- La simulación web deja el anillo quieto en reposo y desactiva sus efectos al ocultar la pestaña. El cronómetro de prueba actualiza la interfaz solo mientras está visible y recupera el tiempo transcurrido al volver.

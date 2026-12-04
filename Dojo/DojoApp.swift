@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import UIKit
+import Combine
 
 @main
 struct DojoApp: App {
@@ -27,13 +28,26 @@ enum PestanaDojo: Hashable {
     case hoy, tareas, tiempo, vicios, casa
 }
 
+private struct MovimientoAmbientalDojo: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var movimientoAmbientalDojo: Bool {
+        get { self[MovimientoAmbientalDojo.self] }
+        set { self[MovimientoAmbientalDojo.self] = newValue }
+    }
+}
+
 struct ContentView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @Query private var vicios: [Vice]
     @State private var vieneDeFondo = false
     @State private var pestana = PestanaDojo.hoy
     @State private var fechaActual = Date()
+    @State private var ahorroEnergia = ProcessInfo.processInfo.isLowPowerModeEnabled
 
     var body: some View {
         TabView(selection: $pestana) {
@@ -52,6 +66,10 @@ struct ContentView: View {
             CasaView()
                 .tabItem { Label("Casa", systemImage: pestana == .casa ? "basket.fill" : "basket") }
                 .tag(PestanaDojo.casa)
+        }
+        .environment(\.movimientoAmbientalDojo, scenePhase == .active && !reducirMovimiento && !ahorroEnergia)
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: RunLoop.main)) { _ in
+            ahorroEnergia = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
         .onAppear {
             fechaActual = Date()

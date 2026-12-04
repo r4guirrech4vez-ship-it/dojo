@@ -85,7 +85,7 @@ struct CinturonView: View {
     }
 }
 
-// MARK: - Brasas que suben (partículas continuas)
+// MARK: - Brasas de la ceremonia
 
 struct Brasas: View {
     var color: Color
@@ -93,7 +93,7 @@ struct Brasas: View {
     var velocidad: Double = 1
 
     var body: some View {
-        TimelineView(.animation) { linea in
+        TimelineView(.animation(minimumInterval: 1.0 / 24)) { linea in
             let t = linea.date.timeIntervalSinceReferenceDate * velocidad
             Canvas { ctx, size in
                 ctx.blendMode = .plusLighter
@@ -129,7 +129,7 @@ struct Estallido: View {
     var cantidad: Int = 110
 
     var body: some View {
-        TimelineView(.animation) { linea in
+        TimelineView(.animation(minimumInterval: 1.0 / 24)) { linea in
             let t = linea.date.timeIntervalSince(inicio)
             Canvas { ctx, size in
                 guard t >= 0, t < 4, !colores.isEmpty else { return }
@@ -158,11 +158,10 @@ struct Estallido: View {
     }
 }
 
-// MARK: - Rayos de luz giratorios
+// MARK: - Rayos de luz
 
 struct RayosLuz: View {
     var color: Color
-    @State private var giro = false
 
     var body: some View {
         AngularGradient(
@@ -174,12 +173,6 @@ struct RayosLuz: View {
                            center: .center, startRadius: 20, endRadius: 360)
         )
         .frame(width: 900, height: 900)
-        .rotationEffect(.degrees(giro ? 360 : 0))
-        .onAppear {
-            withAnimation(.linear(duration: 40).repeatForever(autoreverses: false)) {
-                giro = true
-            }
-        }
         .allowsHitTesting(false)
     }
 }
@@ -214,12 +207,12 @@ struct AscensoView: View {
     var vistaPrevia: Bool = false
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+    @Environment(\.movimientoAmbientalDojo) private var movimiento
     @State private var fase = 0
     @State private var mostrado: Rango
     @State private var destello = 0.0
-    @State private var inicioEstallido = Date.distantFuture
-    @State private var flota = false
+    @State private var inicioEstallido: Date?
+    @State private var efectosEnCurso = false
 
     init(rango: Rango, vistaPrevia: Bool = false) {
         self.rango = rango
@@ -234,7 +227,7 @@ struct AscensoView: View {
         ZStack {
             Color.black.ignoresSafeArea()
 
-            if reducirMovimiento {
+            if !movimiento {
                 EscenarioDojo().ignoresSafeArea()
             } else if fase >= 3 {
                 RayosLuz(color: cinturon.aura)
@@ -242,12 +235,13 @@ struct AscensoView: View {
                 FondoAnimado(color: cinturon == .negro ? Color.red : cinturon.aura)
                     .opacity(0.55)
                     .transition(.opacity)
-                Brasas(color: cinturon.aura, cantidad: cinturon == .negro ? 70 : 46)
-                    .ignoresSafeArea()
-                    .transition(.opacity)
+                if efectosEnCurso {
+                    Brasas(color: cinturon.aura, cantidad: cinturon == .negro ? 70 : 46)
+                        .ignoresSafeArea()
+                }
             }
 
-            if !reducirMovimiento {
+            if movimiento {
                 OndaExpansiva(color: cinturon.aura, activa: fase >= 1)
                     .offset(y: -40)
             }
@@ -260,7 +254,7 @@ struct AscensoView: View {
                         Text(String(letra))
                             .opacity(fase >= 3 ? 1 : 0)
                             .offset(y: fase >= 3 ? 0 : 18)
-                            .animation(reducirMovimiento ? nil : .spring(response: 0.45, dampingFraction: 0.55).delay(Double(i) * 0.06), value: fase)
+                            .animation(movimiento ? .spring(response: 0.45, dampingFraction: 0.55).delay(Double(i) * 0.06) : nil, value: fase)
                     }
                 }
                 .font(.caption.weight(.heavy))
@@ -273,7 +267,6 @@ struct AscensoView: View {
                     .blur(radius: fase >= 2 ? 0 : 18)
                     .opacity(fase >= 2 ? 1 : 0)
                     .rotation3DEffect(.degrees(fase >= 2 ? 0 : 100), axis: (x: 0.2, y: 1, z: 0), perspective: 0.6)
-                    .offset(y: reducirMovimiento ? 0 : (flota ? -5 : 5))
 
                 Text(rango.titulo)
                     .font(.system(size: 28, weight: .bold, design: .rounded))
@@ -321,7 +314,7 @@ struct AscensoView: View {
                 .disabled(fase < 4)
             }
 
-            if !reducirMovimiento {
+            if movimiento, efectosEnCurso, let inicioEstallido {
                 Estallido(colores: cinturon.confeti, inicio: inicioEstallido, cantidad: cinturon == .negro ? 160 : 110)
                     .ignoresSafeArea()
             }
@@ -335,6 +328,15 @@ struct AscensoView: View {
         .sensoryFeedback(.impact(weight: .heavy), trigger: fase)
         .sensoryFeedback(.success, trigger: inicioEstallido)
         .task { await secuencia() }
+        .task(id: inicioEstallido) {
+            guard inicioEstallido != nil else { return }
+            do {
+                try await Task.sleep(for: .seconds(4))
+                efectosEnCurso = false
+            } catch {
+                // Al cerrar la ceremonia, sus vistas dejan de dibujarse.
+            }
+        }
     }
 
     private var titular: String {
@@ -359,7 +361,7 @@ struct AscensoView: View {
 
     @MainActor
     private func secuencia() async {
-        if reducirMovimiento {
+        if !movimiento {
             mostrado = rango
             fase = 4
             return
@@ -372,7 +374,6 @@ struct AscensoView: View {
         await esperar(0.35)
         // 2. Entra el cinturón anterior girando.
         withAnimation(.spring(response: 0.9, dampingFraction: 0.7)) { fase = 2 }
-        withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) { flota = true }
         await esperar(1.2)
         // 3. Transformación: grado nuevo o cinturón nuevo, con estallido.
         destello = esCinturonNuevo ? 1 : 0.6
@@ -381,6 +382,7 @@ struct AscensoView: View {
             mostrado = rango
             fase = 3
         }
+        efectosEnCurso = true
         inicioEstallido = Date()
         await esperar(1.0)
         // 4. Frase y botón.

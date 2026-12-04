@@ -72,7 +72,6 @@ final class Candado: ObservableObject {
 
 struct PantallaCandado: View {
     @ObservedObject var candado: Candado
-    @State private var brillo = false
 
     var body: some View {
         ZStack {
@@ -82,7 +81,7 @@ struct PantallaCandado: View {
                 Image(systemName: "lock.shield.fill")
                     .font(.system(size: 64))
                     .foregroundStyle(Tema.dorado)
-                    .shadow(color: Tema.dorado.opacity(brillo ? 0.8 : 0.2), radius: brillo ? 24 : 8)
+                    .shadow(color: Tema.dorado.opacity(0.45), radius: 12)
                 Text("Dojo")
                     .font(.system(size: 34, weight: .bold, design: .rounded))
                 Text("Protegido con Face ID")
@@ -113,10 +112,5 @@ struct PantallaCandado: View {
             }
         }
         .preferredColorScheme(.dark)
-        .onAppear {
-            withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) {
-                brillo = true
-            }
-        }
     }
 }

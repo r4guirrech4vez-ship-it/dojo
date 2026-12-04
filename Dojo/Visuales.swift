@@ -58,7 +58,7 @@ struct AnilloXP: View {
             .init(color: Tema.dorado, location: 0.80),
             .init(color: Tema.luzOro, location: 1)
         ], center: .center)
-        VStack(spacing: 8) {
+        return VStack(spacing: 8) {
             ZStack {
                 Circle()
                     .fill(Tema.fondo.opacity(0.78))
